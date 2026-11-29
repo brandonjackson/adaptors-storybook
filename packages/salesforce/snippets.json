@@ -61,6 +61,18 @@
     "Get Notes and Attachments": {
       "description": "Gets all notes and attachments for a record.",
       "code": "// Pull ContentDocumentLink rows for a record to enumerate attached files.\nquery(\n  `SELECT ContentDocumentId, ContentDocument.Title, ContentDocument.FileType ` +\n  `FROM ContentDocumentLink WHERE LinkedEntityId = '${$.data.recordId}'`\n);"
+    },
+    "List Apex Classes (Tooling API)": {
+      "description": "Query Apex classes and their API versions through the Tooling API.",
+      "code": "// List the org's Apex classes with the Tooling API, e.g. to audit API versions.\nfn(async state => {\n  const soql = 'SELECT Id, Name, ApiVersion, Status FROM ApexClass ORDER BY Name';\n  const result = await sfRequest({\n    method: 'GET',\n    url: `/services/data/v59.0/tooling/query?q=${encodeURIComponent(soql)}`,\n  });\n  return { ...state, data: result.records };\n});"
+    },
+    "Get Record Field Values (UI API)": {
+      "description": "Fetch a record with User Interface API, which returns each field as a raw value plus a display value.",
+      "code": "// Get a record through User Interface API: each field comes back as { value, displayValue }.\nfn(async state => {\n  // Look the Account up by name first, then fetch it through UI API.\n  const found = await sfRequest({\n    method: 'GET',\n    url: `/services/data/v59.0/query?q=${encodeURIComponent(\"SELECT Id FROM Account ORDER BY Name LIMIT 1\")}`,\n  });\n  const accountId = found.records[0].Id;\n  const result = await sfRequest({\n    method: 'GET',\n    url: `/services/data/v59.0/ui-api/records/${accountId}?fields=Account.Name,Account.Industry`,\n  });\n  return { ...state, data: result.fields };\n});"
+    },
+    "List Recent Reports": {
+      "description": "List the reports the integration user most recently viewed, with links to run each one.",
+      "code": "// List recently viewed reports (Reports and Dashboards REST API).\nfn(async state => {\n  const reports = await sfRequest({\n    method: 'GET',\n    url: '/services/data/v59.0/analytics/reports',\n  });\n  return { ...state, data: reports.map(r => ({ id: r.id, name: r.name })) };\n});"
     }
   }
 }

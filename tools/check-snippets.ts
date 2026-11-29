@@ -318,11 +318,21 @@ function runSnippet(
 
 /**
  * Calls an adaptor makes for itself to authenticate: the snippet's author
- * didn't choose them. Narrower than bld-120's filter on purpose: `sessions`
+ * didn't choose them (an OAuth token exchange, a login route, a SOAP login()). Narrower than bld-120's filter on purpose: `sessions`
  * is left out because it is also a business resource (Stripe checkout sessions).
  */
 const isAuth = (e: Exchange) =>
-  /(^|\/)(login|logout|token|accesstoken|oauth2?|auth|authenticate)(\/|$|\?)/i.test(e.path.split('?')[0]);
+  /(^|\/)(login|logout|token|accesstoken|oauth2?|auth|authenticate)(\/|$|\?)/i.test(e.path.split('?')[0]) ||
+  isSoapLogin(e);
+
+/**
+ * A SOAP login() call (jsforce logs in to Salesforce this way before every
+ * run, at /services/Soap/u/<version>). The path alone can't tell it apart from
+ * other SOAP calls, so look for the login element in the envelope.
+ */
+const isSoapLogin = (e: Exchange) =>
+  /\/soap\//i.test(e.path) &&
+  /<(\w+:)?login[\s>]/.test(typeof e.requestBody === 'string' ? e.requestBody : JSON.stringify(e.requestBody ?? ''));
 
 /**
  * The mock's credential can point an adaptor one level deeper than the spec's

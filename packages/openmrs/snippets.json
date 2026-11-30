@@ -30,11 +30,15 @@
     },
     "Update Person Demographics": {
       "description": "Updates only the given fields on a person record.",
-      "code": "// Update a person's demographics.\nupdate(\n  // 1) Path to the person, including its UUID.\n  `person/${$.data.personUuid}`,\n  // 2) Only the fields to change.\n  {\n    birthdate: $.data.birthdate,\n    gender: $.data.gender,\n  }\n);"
+      "code": "// Update a person's demographics.\nupdate(\n  // 1) Path to the person, including its UUID.\n  'person/3cad37ad-984d-4c65-a019-3eb120c9c373', // e.g. `person/${$.data.personUuid}`\n  // 2) Only the fields to change.\n  {\n    birthdate: $.data.birthdate,\n    gender: $.data.gender,\n  }\n);"
     },
     "Void Encounter": {
       "description": "Voids (or purges) an encounter entered in error.",
-      "code": "// Void an encounter entered in error.\ndestroy(\n  // 1) Path to the encounter, including its UUID.\n  `encounter/${$.data.encounterUuid}`,\n  // 2) Set purge: true to delete permanently instead of voiding.\n  { purge: false }\n);"
+      "code": "// Void an encounter entered in error.\ndestroy(\n  // 1) Path to the encounter, including its UUID.\n  'encounter/e3a2c7d4-1b8f-4c5e-9a6d-2f7b0c1e8d93', // e.g. `encounter/${$.data.encounterUuid}`\n  // 2) Set purge: true to delete permanently instead of voiding.\n  { purge: false }\n);"
+    },
+    "Set Session Location": {
+      "description": "Sets the login location (and locale) for the session, so encounters and visits created afterwards are attributed to that facility.",
+      "code": "// Set the session's location and locale (SessionController in webservices.rest).\n// Later creates in the same job are attributed to this location.\nhttp.post('/ws/rest/v1/session', {\n  sessionLocation: 'a2f1c6d8-4b7e-4f19-8c3a-6e5d0b9f7a21', // e.g. $.data.locationUuid\n  locale: 'en_GB',\n});\n// state.data: { authenticated, locale, sessionLocation: { uuid, display }, user, ... }"
     }
   },
   "SEARCH": {
@@ -44,7 +48,7 @@
     },
     "Get Patient by UUID": {
       "description": "Fetches a single patient as an object.",
-      "code": "// Fetch one patient by UUID.\nget(`patient/${$.data.patientUuid}`, {\n  v: 'full',\n  // Return the object rather than an array of one.\n  singleton: true,\n});"
+      "code": "// Fetch one patient by UUID.\nget('patient/1fdaa696-e759-4a7d-a066-f1ae557c151b', { // e.g. `patient/${$.data.patientUuid}`\n  v: 'full',\n  // Return the object rather than an array of one.\n  singleton: true,\n});"
     },
     "List Patient Encounters": {
       "description": "Lists a patient's encounters, optionally filtered by type and date.",
@@ -61,6 +65,14 @@
     "List Concepts": {
       "description": "Searches the concept dictionary by name.",
       "code": "// Look up concepts by name, e.g. to resolve concept UUIDs.\nget('concept', {\n  query: 'malaria',\n  // Results in French where translations exist.\n  language: 'fr',\n  limit: 25,\n});"
+    },
+    "Check Session": {
+      "description": "Checks the credential works and reads who it logs in as, with their roles and allowed locales.",
+      "code": "// Who am I? Confirms the credential authenticates.\n// http.get returns the session object as-is (get() would treat it as a list).\nhttp.get('/ws/rest/v1/session');\nfn(state => {\n  if (!state.data.authenticated) throw new Error('OpenMRS rejected the credential');\n  state.user = state.data.user.username;\n  return state;\n});"
+    },
+    "Resolve Concepts by CIEL Code": {
+      "description": "Looks up several concepts in one call by uuid or SOURCE:CODE mapping (e.g. CIEL codes from a form), instead of one concept search each.",
+      "code": "// Resolve concept references in one call: uuids or SOURCE:CODE mappings.\n// Unresolved references are left out of the result.\nhttp.post('/ws/rest/v1/conceptreferences', {\n  references: ['CIEL:5089', 'CIEL:5090', 'CIEL:5088'], // e.g. $.data.cielCodes\n});\nfn(state => {\n  // state.data: { 'CIEL:5089': { uuid, display, ... }, ... }\n  state.conceptUuids = Object.fromEntries(\n    Object.entries(state.data).map(([ref, concept]) => [ref, concept.uuid])\n  );\n  return state;\n});"
     }
   }
 }

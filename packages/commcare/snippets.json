@@ -2,15 +2,15 @@
   "CREATE": {
     "Upsert Case By External ID": {
       "description": "Creates or updates a case via the Case API v2, keyed on an external id from another system.",
-      "code": "// Create or update a case by external id (Case API v2).\n// request() paths are relative to the host URL, so include /a/<domain>/.\nrequest(\n  // 1) HTTP method.\n  'PUT',\n  // 2) Path, with the external id from the incoming record.\n  `/a/${$.configuration.domain}/api/case/v2/ext/${$.data.externalId}/`,\n  // 3) Body: a CaseV2Update.\n  {\n    case_type: 'patient',\n    case_name: $.data.fullName,\n    owner_id: $.data.ownerId,\n    properties: {\n      date_of_birth: $.data.dob,\n      phone_number: $.data.phone,\n      village: $.data.village,\n    },\n  }\n);"
+      "code": "// Create or update a case by external id (Case API v2).\n// http.* paths without a leading slash are relative to /a/<domain>/api/.\nhttp.request(\n  // 1) HTTP method.\n  'PUT',\n  // 2) Path, with the external id from the incoming record.\n  'case/v2/ext/PAT-0001/', // e.g. `case/v2/ext/${$.data.externalId}/`\n  // 3) Body: a CaseV2Update. Required when the case is new: case_type, case_name, owner_id.\n  {\n    case_type: 'patient',\n    case_name: $.data.fullName,\n    owner_id: $.data.ownerId,\n    properties: {\n      date_of_birth: $.data.dob,\n      phone_number: $.data.phone,\n      village: $.data.village,\n    },\n  }\n);\n// state.data: { xform_id, case: { case_id, external_id, properties, ... } }"
     },
     "Bulk Create Or Update Cases": {
-      "description": "Upserts a batch of cases in one call via the Case API v2.",
-      "code": "// Create or update several cases at once (Case API v2 bulk upsert on external_id).\nrequest(\n  'PUT',\n  `/a/${$.configuration.domain}/api/case/v2/`,\n  $.data.patients.map(p => ({\n    case_type: 'patient',\n    external_id: p.nationalId,\n    case_name: p.name,\n    owner_id: p.ownerId,\n    // Required in bulk requests: true creates, false updates.\n    create: !p.caseId,\n    properties: { district: p.district, enrollment_date: p.enrolledOn },\n  }))\n);"
+      "description": "Upserts a batch of cases in one call via the Case API v2, matching each on its external id.",
+      "code": "// Create or update up to 100 cases at once (Case API v2 bulk upsert on external_id).\n// Existing cases are updated, new external ids are created, all in one form.\n// The body is a JSON array: serialize it yourself, because language-common sends\n// array bodies unencoded (the adaptor already sets content-type: application/json).\nhttp.request('PUT', 'case/v2/', JSON.stringify([\n  {\n    external_id: 'PAT-0001',\n    case_type: 'patient',\n    case_name: 'Jane Doe',\n    owner_id: 'owner-clinic-001',\n    properties: { district: 'Bo', enrollment_date: '2026-11-02' },\n  },\n  {\n    external_id: 'PAT-0400',\n    case_type: 'patient',\n    case_name: 'Abu Turay',\n    owner_id: 'owner-clinic-002',\n    properties: { district: 'Kenema', enrollment_date: '2026-11-20' },\n  },\n]));\n// From incoming records, pass a function instead, e.g.\n// state => JSON.stringify(state.data.patients.map(p => ({ external_id: p.nationalId, case_type: 'patient', ... })))\n// state.data: { xform_id, cases: [...] }"
     },
     "Import Cases From Spreadsheet Rows": {
       "description": "Uses CommCare's Excel case importer to create or update cases from an array of rows.",
-      "code": "// Bulk import case data. Rows are converted to XLS and sent to the case importer.\nbulk(\n  // 1) Upload type.\n  'case-data',\n  // 2) One object per row; keys become column headers.\n  $.data.households.map(h => ({\n    external_id: h.householdId,\n    name: h.headOfHousehold,\n    phone: h.phone,\n    village: h.village,\n  })),\n  // 3) Importer options.\n  {\n    case_type: 'household',\n    search_field: 'external_id',\n    create_new_cases: 'on',\n  }\n);"
+      "code": "// Bulk import case data. Rows are converted to XLS and sent to the case importer.\nbulk(\n  // 1) Upload type.\n  'case-data',\n  // 2) One object per row; keys become column headers.\n  state =>\n    state.data.households.map(h => ({\n      external_id: h.householdId,\n      name: h.headOfHousehold,\n      phone: h.phone,\n      village: h.village,\n    })),\n  // 3) Importer options.\n  {\n    case_type: 'household',\n    search_field: 'external_id',\n    create_new_cases: 'on',\n  }\n);"
     },
     "Submit Form": {
       "description": "Submits an XForm on behalf of a user, e.g. to register a beneficiary captured in another system.",
@@ -22,7 +22,19 @@
     },
     "Update Lookup Table": {
       "description": "Replaces or appends rows in a lookup table (fixture), e.g. a facility list.",
-      "code": "// Upload lookup table rows.\nbulk(\n  'lookup-table',\n  {\n    // Table definition.\n    types: [\n      {\n        'DELETE(Y/N)': 'N',\n        table_id: 'facilities',\n        'is_global?': 'yes',\n        'field 1': 'code',\n        'field 2': 'name',\n      },\n    ],\n    // Table rows, keyed by table_id.\n    facilities: $.data.facilities.map(f => ({\n      UID: '',\n      'DELETE(Y/N)': 'N',\n      'field:code': f.code,\n      'field:name': f.name,\n    })),\n  },\n  // Append/update rather than replace the whole table.\n  { replace: false }\n);"
+      "code": "// Upload lookup table rows.\nbulk(\n  'lookup-table',\n  state => ({\n    // Table definition.\n    types: [\n      {\n        'DELETE(Y/N)': 'N',\n        table_id: 'facilities',\n        'is_global?': 'yes',\n        'field 1': 'code',\n        'field 2': 'name',\n      },\n    ],\n    // Table rows, keyed by table_id.\n    facilities: state.data.facilities.map(f => ({\n      UID: '',\n      'DELETE(Y/N)': 'N',\n      'field:code': f.code,\n      'field:name': f.name,\n    })),\n  }),\n  // Append/update rather than replace the whole table.\n  { replace: false }\n);"
+    },
+    "Create Location": {
+      "description": "Adds a facility to the organisation hierarchy via the Location API v2, e.g. when a new clinic opens in a master facility list.",
+      "code": "// Create a location (Location API v2). name and location_type_code are required;\n// a site_code is generated when omitted.\nhttp.post('location/v2/', {\n  name: $.data.facilityName,\n  location_type_code: 'facility',\n  parent_location_id: 'loc-002', // e.g. $.data.districtLocationId\n  site_code: $.data.facilityCode,\n  latitude: $.data.lat,\n  longitude: $.data.lng,\n  location_data: { facility_level: $.data.level },\n});\n// state.data: the new location, with its location_id."
+    },
+    "Sync Facilities In Bulk": {
+      "description": "Creates and updates many locations in one atomic call, e.g. a nightly sync from a master facility list.",
+      "code": "// Create and update locations in bulk (Location API v2 PATCH, at most 100 per call).\n// Items with location_id update that location; items without one are created.\n// Atomic: if any item fails validation, nothing changes.\nhttp.request('PATCH', 'location/v2/', {\n  objects: [\n    { name: 'Gerihun CHP', location_type_code: 'facility', parent_location_id: 'loc-002' },\n    { location_id: 'loc-001', location_data: { facility_level: 'CHC', beds: '12' } },\n  ], // e.g. state => ({ objects: state.data.facilities.map(...) })\n});\n// state.data: the location_id of every location created or updated."
+    },
+    "Archive Forms In Bulk": {
+      "description": "Archives a list of form submissions, e.g. test or duplicate data, and returns a job to poll for the outcome.",
+      "code": "// Archive forms in bulk (Bulk Form Action API). action is archive, unarchive or\n// delete; a form must be archived before it can be deleted. Up to 5000 ids.\n// API key auth only (configuration.apiKey), and the project needs Data Cleanup.\nhttp.post('form/v1/bulk-action/', {\n  action: 'archive',\n  form_ids: ['form-0003'], // e.g. $.data.formIds\n});\n// Poll the job until it is complete; skipped ids are grouped by reason.\nhttp.get(state => `form/v1/bulk-action/${state.data.id}/`);"
     }
   },
   "SEARCH": {
@@ -36,11 +48,11 @@
     },
     "Get Case By ID": {
       "description": "Fetches one case by its CommCare case id.",
-      "code": "// Get a single case.\nget(`case/${$.data.caseId}/`);"
+      "code": "// Get a single case.\nget('case/case-0001/'); // e.g. `case/${$.data.caseId}/`"
     },
     "Get Case By External ID": {
       "description": "Looks up a case using the id it has in another system.",
-      "code": "// Get a case by external id (Case API v2).\nrequest(\n  'GET',\n  `/a/${$.configuration.domain}/api/case/v2/ext/${$.data.externalId}/`\n);"
+      "code": "// Get a case by external id (Case API v2).\nhttp.get('case/v2/ext/PAT-0001/'); // e.g. `case/v2/ext/${$.data.externalId}/`"
     },
     "Get Mobile Workers": {
       "description": "Lists all mobile workers in the project space.",
@@ -53,6 +65,22 @@
     "Get Report Data": {
       "description": "Downloads the rows of a configurable (UCR) report.",
       "code": "// Download configurable report data by report id.\nget(`configurablereportdata/${$.data.reportId}/`, { limit: 100 });"
+    },
+    "Get Cases Modified Since (Case API v2)": {
+      "description": "Fetches every open case of one type changed since a date with the cursor-paged Case API v2.",
+      "code": "// List cases (Case API v2). paginate: true follows the `next` cursor to the end.\nhttp.get('case/v2/', {\n  case_type: 'patient',\n  closed: false,\n  'last_modified.gte': $.data.since, // e.g. '2026-10-01'\n  limit: 1000,\n  paginate: true,\n});\n// state.data: every matching case, in the v2 format."
+    },
+    "Get Facilities": {
+      "description": "Lists the facilities in the location hierarchy, e.g. to map CommCare locations to DHIS2 org units.",
+      "code": "// List locations of one type (Location API v2).\nhttp.get('location/v2/', {\n  location_type_code: 'facility',\n  limit: 500,\n  paginate: true,\n});\n// state.data: [{ location_id, name, site_code, parent_location_id, location_data, ... }]"
+    },
+    "Get Groups": {
+      "description": "Lists groups of mobile workers and their members, e.g. to route cases to a team.",
+      "code": "// List groups. get() paths are relative to /a/<domain>/api/v0.5/.\nget('group/');"
+    },
+    "Get Applications": {
+      "description": "Fetches the project's apps with their modules, forms and case types, e.g. to find a form's xmlns.",
+      "code": "// List applications and their structure.\nget('application/');"
     }
   }
 }

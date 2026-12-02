@@ -39,6 +39,14 @@
     "Set Session Location": {
       "description": "Sets the login location (and locale) for the session, so encounters and visits created afterwards are attributed to that facility.",
       "code": "// Set the session's location and locale (SessionController in webservices.rest).\n// Later creates in the same job are attributed to this location.\nhttp.post('/ws/rest/v1/session', {\n  sessionLocation: 'a2f1c6d8-4b7e-4f19-8c3a-6e5d0b9f7a21', // e.g. $.data.locationUuid\n  locale: 'en_GB',\n});\n// state.data: { authenticated, locale, sessionLocation: { uuid, display }, user, ... }"
+    },
+    "Create FHIR Observation": {
+      "description": "Records an observation through the FHIR module, using standard codes (e.g. LOINC) instead of OpenMRS concept UUIDs.",
+      "code": "// Record an observation through the FHIR R4 module (openmrs-module-fhir2).\n// fhir.* only reads, so writes go through http.* with the full path.\nhttp.post('/ws/fhir2/R4/Observation', {\n  resourceType: 'Observation',\n  status: 'final',\n  // The concept, by a code OpenMRS has a mapping for.\n  code: { coding: [{ system: 'http://loinc.org', code: '29463-7', display: 'Body weight' }] },\n  subject: { reference: 'Patient/1fdaa696-e759-4a7d-a066-f1ae557c151b' }, // e.g. `Patient/${$.data.patientUuid}`\n  effectiveDateTime: '2026-01-15T09:05:00Z', // e.g. $.data.measuredAt\n  valueQuantity: { value: 61, unit: 'kg', system: 'http://unitsofmeasure.org', code: 'kg' },\n});\n// state.data: the stored Observation, with its new id."
+    },
+    "Patch FHIR Patient": {
+      "description": "Changes part of a patient through the FHIR module with a JSON Patch, without resending the whole resource.",
+      "code": "// Change part of a FHIR Patient with a JSON Patch (RFC 6902).\n// The Content-Type picks the patch format; application/merge-patch+json also works.\nhttp.request('PATCH', '/ws/fhir2/R4/Patient/1fdaa696-e759-4a7d-a066-f1ae557c151b', { // e.g. `/ws/fhir2/R4/Patient/${$.data.patientUuid}`\n  headers: { 'content-type': 'application/json-patch+json' },\n  // Serialized here: a JSON Patch is an array, which is otherwise sent unencoded.\n  data: JSON.stringify([\n    { op: 'add', path: '/telecom', value: [{ system: 'phone', value: '+23276000111' }] },\n  ]),\n});\n// state.data: the patched Patient."
     }
   },
   "SEARCH": {
@@ -73,6 +81,34 @@
     "Resolve Concepts by CIEL Code": {
       "description": "Looks up several concepts in one call by uuid or SOURCE:CODE mapping (e.g. CIEL codes from a form), instead of one concept search each.",
       "code": "// Resolve concept references in one call: uuids or SOURCE:CODE mappings.\n// Unresolved references are left out of the result.\nhttp.post('/ws/rest/v1/conceptreferences', {\n  references: ['CIEL:5089', 'CIEL:5090', 'CIEL:5088'], // e.g. $.data.cielCodes\n});\nfn(state => {\n  // state.data: { 'CIEL:5089': { uuid, display, ... }, ... }\n  state.conceptUuids = Object.fromEntries(\n    Object.entries(state.data).map(([ref, concept]) => [ref, concept.uuid])\n  );\n  return state;\n});"
+    },
+    "Find FHIR Patient by Identifier": {
+      "description": "Looks a patient up in the FHIR module by identifier and keeps the matching Patient resource.",
+      "code": "// Look a patient up through the FHIR R4 module by identifier.\n// fhir.get paths are relative to /ws/fhir2/R4/ (added for you).\nfhir.get('Patient', {\n  identifier: 'MRN-001', // e.g. $.data.patientId\n});\nfn(state => {\n  // state.data is a searchset Bundle: { total, entry: [{ resource }] }\n  state.patient = state.data.entry?.[0]?.resource;\n  return state;\n});"
+    },
+    "Get FHIR Observations for Patient": {
+      "description": "Fetches one patient's observations for a code (e.g. all weights) as FHIR resources.",
+      "code": "// Fetch one patient's observations for a single code (here LOINC body weight).\nfhir.get('Observation', {\n  patient: '1fdaa696-e759-4a7d-a066-f1ae557c151b', // e.g. $.data.patientUuid\n  code: '29463-7',\n  // Page size (sent as _count). The server's default is 10 and its cap 100;\n  // fhir.get follows the Bundle's next links, so you get every match.\n  count: 50,\n});"
+    },
+    "List FHIR Encounters for Patient": {
+      "description": "Lists a patient's encounters since a date, as FHIR Encounter resources.",
+      "code": "// List a patient's encounters on or after a date.\nfhir.get('Encounter', {\n  patient: '1fdaa696-e759-4a7d-a066-f1ae557c151b', // e.g. $.data.patientUuid\n  // FHIR date prefixes: ge (on or after), le, gt, lt, eq.\n  date: 'ge2020-01-01',\n});"
+    },
+    "List Active FHIR Conditions": {
+      "description": "Lists a patient's active conditions (their problem list) as FHIR Condition resources.",
+      "code": "// A patient's active conditions.\nfhir.get('Condition', {\n  patient: '1fdaa696-e759-4a7d-a066-f1ae557c151b', // e.g. $.data.patientUuid\n  'clinical-status': 'active',\n});"
+    },
+    "Get Everything About a Patient": {
+      "description": "Fetches a patient together with their encounters, observations and other linked records in one FHIR $everything call.",
+      "code": "// $everything: the patient plus the resources that reference them, in one Bundle.\n// fhir.get takes a resource path only, so operations go through http.get.\nhttp.get('/ws/fhir2/R4/Patient/1fdaa696-e759-4a7d-a066-f1ae557c151b/$everything'); // e.g. `/ws/fhir2/R4/Patient/${$.data.patientUuid}/$everything`\nfn(state => {\n  // Group the Bundle's resources by type: { Patient: [...], Encounter: [...], ... }\n  state.record = {};\n  for (const { resource } of state.data.entry ?? []) {\n    (state.record[resource.resourceType] ??= []).push(resource);\n  }\n  return state;\n});"
+    },
+    "Get Latest Observations": {
+      "description": "Fetches only the most recent observation per code for a patient (e.g. latest vitals) with the FHIR $lastn operation.",
+      "code": "// $lastn: the newest observation for each code, instead of a patient's full history.\nhttp.get('/ws/fhir2/R4/Observation/$lastn', {\n  query: {\n    patient: '1fdaa696-e759-4a7d-a066-f1ae557c151b', // e.g. $.data.patientUuid\n    // How many per code (default 1).\n    max: 1,\n  },\n});"
+    },
+    "Check FHIR Capabilities": {
+      "description": "Reads which FHIR resource types and search parameters this OpenMRS server supports, which varies with its FHIR module version and installed modules.",
+      "code": "// What does this server's FHIR module support? /metadata needs no login.\nhttp.get('/ws/fhir2/R4/metadata');\nfn(state => {\n  // One entry per resource type: its interactions and search parameters.\n  state.fhirResources = state.data.rest[0].resource.map(r => ({\n    type: r.type,\n    can: r.interaction.map(i => i.code),\n    searchParams: (r.searchParam ?? []).map(p => p.name),\n  }));\n  return state;\n});"
     }
   }
 }

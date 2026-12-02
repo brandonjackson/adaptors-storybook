@@ -1,7 +1,7 @@
 {
   "$comment": "Synced from openfn-api-specs by `node tools/sync-coverage.mjs`; do not edit by hand.",
-  "source": "https://raw.githubusercontent.com/brandonjackson/openfn-api-specs/main/specs/adaptors/manifest.json",
-  "dataUpdatedAt": "2026-11-28",
+  "source": "openfn-api-specs (local clone)",
+  "dataUpdatedAt": "2026-12-02",
   "adaptors": {
     "arcgis": {
       "hasOpenapi": true,
@@ -167,10 +167,10 @@
       "coverage": "full",
       "completeness": "best-effort",
       "completenessReason": "docs-only",
-      "operations": 181,
+      "operations": 199,
       "resourceGroups": 17,
-      "capturedAt": "2026-09-13",
-      "lastCheckedAt": "2026-09-13"
+      "capturedAt": "2026-12-01",
+      "lastCheckedAt": "2026-12-01"
     },
     "common": {
       "hasOpenapi": true,
@@ -986,10 +986,10 @@
       "coverage": "full",
       "completeness": "best-effort",
       "completenessReason": "third-party-spec",
-      "operations": 554,
-      "resourceGroups": 99,
-      "capturedAt": "2026-11-21",
-      "lastCheckedAt": "2026-11-21"
+      "operations": 718,
+      "resourceGroups": 136,
+      "capturedAt": "2026-12-02",
+      "lastCheckedAt": "2026-12-02"
     },
     "openspp": {
       "hasOpenapi": true,
@@ -1142,10 +1142,10 @@
       "coverage": "full",
       "completeness": "best-effort",
       "completenessReason": "docs-only",
-      "operations": 166,
-      "resourceGroups": 22,
-      "capturedAt": "2026-09-13",
-      "lastCheckedAt": "2026-09-13"
+      "operations": 337,
+      "resourceGroups": 44,
+      "capturedAt": "2026-11-29",
+      "lastCheckedAt": "2026-11-29"
     },
     "satusehat": {
       "hasOpenapi": true,

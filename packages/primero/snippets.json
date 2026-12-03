@@ -10,7 +10,7 @@
     },
     "Update Case": {
       "description": "Updates fields on an existing case by its Primero record id.",
-      "code": "// Update an existing case, e.g. after a follow-up visit.\nupdateCase(\n  // 1) Primero record id (uuid) of the case.\n  $.data.recordId,\n  // 2) Fields to change.\n  {\n    data: {\n      risk_level: 'high',\n      protection_concerns: ['physical_violence'],\n    },\n  }\n);"
+      "code": "// Update an existing case, e.g. after a follow-up visit.\nupdateCase(\n  // 1) Primero record id (uuid) of the case.\n  'a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73', // e.g. $.data.recordId\n  // 2) Fields to change.\n  {\n    data: {\n      risk_level: 'high',\n      protection_concerns: ['physical_violence'],\n    },\n  }\n);"
     },
     "Refer Cases": {
       "description": "Refers one or more cases to another Primero user, e.g. a partner agency caseworker.",
@@ -18,7 +18,27 @@
     },
     "Update Referral Status": {
       "description": "Accepts, rejects or completes a referral on a case.",
-      "code": "// Mark a referral as done once the partner agency has delivered the service.\nupdateReferral({\n  // Match the case by its Primero record id.\n  caseExternalId: 'record_id',\n  // Case record id.\n  caseId: $.data.caseRecordId,\n  // Referral id.\n  id: $.data.referralId,\n  data: {\n    status: 'done',\n    notes: 'Service delivered by partner agency',\n  },\n});"
+      "code": "// Mark a referral as done once the partner agency has delivered the service.\nupdateReferral({\n  // Match the case by its Primero record id.\n  caseExternalId: 'record_id',\n  // Case record id.\n  caseId: 'a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73', // e.g. $.data.caseRecordId\n  // Referral id.\n  id: 'd5a8e1f0-2b6c-4f3d-8e7a-1c9b0f4e2d65', // e.g. $.data.referralId\n  data: {\n    status: 'done',\n    notes: 'Service delivered by partner agency',\n  },\n});"
+    },
+    "Create Incident From Case": {
+      "description": "Opens an incident pre-filled with a case's details (age, sex, name), then saves it, e.g. when a caseworker reports a new protection incident for a known child.",
+      "code": "// 1) Ask Primero for an unsaved incident built from the case. Nothing is stored yet.\nhttp.get('cases/a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73/incidents/new'); // e.g. `cases/${$.data.caseRecordId}/incidents/new`\n// 2) Add the incident details and create it. http.post wraps the body in { data }.\nhttp.post('incidents', state => ({\n  ...state.data.data,\n  incident_date: '2024-06-03', // e.g. $.data.incidentDate\n  description: 'Reported by school counsellor',\n}));\n// state.data: { data: { id, incident_id, status: 'open', ... } }"
+    },
+    "Link Incidents To Case": {
+      "description": "Attaches incidents that were recorded separately to an existing case.",
+      "code": "// Link existing incidents to a case. Primero answers 204 with no body.\nhttp.post('cases/a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73/incidents', {\n  incident_ids: ['c3f9a2d8-7e41-4b6c-a05d-91e8b2c7f6a4'], // e.g. $.data.incidentIds\n});"
+    },
+    "Attach Document To Case": {
+      "description": "Uploads a file, e.g. a signed consent form, to a case's documents.",
+      "code": "// Attach a base64-encoded file to a case. field_name is the form field the file\n// belongs to; attachment_type is image, audio, document or signature.\nhttp.post('cases/a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73/attachments', {\n  field_name: 'other_documents',\n  attachment_type: 'document',\n  file_name: 'consent.txt',\n  description: 'Signed consent',\n  attachment: 'Q29uc2VudCBnaXZlbi4=', // e.g. $.data.fileBase64\n});\n// state.data: { data: { id, field_name, file_name, attachment_url, record: { id, ... } } }"
+    },
+    "Update Attachment Details": {
+      "description": "Changes an attachment's description or marks it as no longer current. The file itself cannot be replaced.",
+      "code": "// Update an attachment's metadata. Only description, is_current, date, comments and\n// signature_provided_by can change; sending the file or its field, type or name is a 422.\nhttp.patch('cases/a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73/attachments/1', { // e.g. `cases/${$.data.caseRecordId}/attachments/${$.data.attachmentId}`\n  description: 'Registration photo (2024)',\n  is_current: false,\n});"
+    },
+    "Flag Case For Follow Up": {
+      "description": "Raises a flag on a case so caseworkers see it needs attention.",
+      "code": "// Flag a case with a message and the date it is due.\nhttp.post('cases/a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73/flags', { // e.g. `cases/${$.data.caseRecordId}/flags`\n  date: '2024-06-01',\n  message: 'Check school attendance',\n});"
     }
   },
   "SEARCH": {
@@ -49,6 +69,30 @@
     "Get Forms": {
       "description": "Fetches form sections, optionally for one module.",
       "code": "// Get the form sections configured for a module.\ngetForms({\n  module_id: $.data.moduleId,\n});"
+    },
+    "Get Incidents": {
+      "description": "Fetches every incident the user can see, following Primero's pages.",
+      "code": "// Fetch all incidents. get() follows the pages until it has every record.\nget('incidents', { per: 100 });\n// state.data: [{ id, incident_id, status, ... }, ...]"
+    },
+    "Get Case Incidents": {
+      "description": "Lists the incidents linked to one case.",
+      "code": "// Get the incidents linked to a case.\nhttp.get('cases/a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73/incidents'); // e.g. `cases/${$.data.caseRecordId}/incidents`"
+    },
+    "Get Case Flags": {
+      "description": "Lists the flags raised on a case.",
+      "code": "// Get the flags raised on a case.\nhttp.get('cases/a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73/flags');"
+    },
+    "Get Agencies": {
+      "description": "Fetches the agencies configured on the instance, e.g. to map agency codes.",
+      "code": "// Fetch every agency.\nget('agencies');"
+    },
+    "Get Users": {
+      "description": "Fetches the users on the instance, e.g. to find the user_name to refer a case to.",
+      "code": "// Fetch every user, 50 per page.\nget('users', { per: 50 });"
+    },
+    "Get Instance Settings": {
+      "description": "Fetches the instance's bootstrap settings: UI flags and the agencies list.",
+      "code": "// Fetch the instance bootstrap.\nhttp.get('primero');"
     }
   }
 }

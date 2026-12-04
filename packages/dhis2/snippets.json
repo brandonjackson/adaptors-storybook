@@ -14,7 +14,7 @@
     },
     "Submit Aggregate Data Values": {
       "description": "Submits a monthly aggregate report (data value set) for a facility.",
-      "code": "// Submit a monthly aggregate report for a facility.\ncreate('dataValueSets', {\n  dataSet: 'pBOMPrpg1QX', // the reporting data set\n  period: $.data.period, // e.g. '202610' (monthly)\n  orgUnit: $.data.facilityId,\n  completeDate: new Date().toISOString().slice(0, 10),\n  dataValues: $.data.indicators.map(i => ({\n    dataElement: i.dataElementId,\n    categoryOptionCombo: i.categoryOptionComboId, // optional\n    value: String(i.value),\n  })),\n});"
+      "code": "// Submit a monthly aggregate report for a facility.\ncreate('dataValueSets', {\n  dataSet: 'pBOMPrpg1QX', // the reporting data set\n  period: $.data.period, // e.g. '202610' (monthly)\n  orgUnit: $.data.facilityId,\n  completeDate: new Date().toISOString().slice(0, 10),\n  dataValues: state =>\n    state.data.indicators.map(i => ({\n      dataElement: i.dataElementId,\n      categoryOptionCombo: i.categoryOptionComboId, // optional\n      value: String(i.value),\n    })),\n});"
     },
     "Upsert Tracked Entity": {
       "description": "Creates a tracked entity, or updates it if the given UID already exists (CREATE_AND_UPDATE).",
@@ -22,15 +22,23 @@
     },
     "Upsert Organisation Unit By Code": {
       "description": "Syncs a facility from a master facility list, creating or updating the organisation unit matched by code.",
-      "code": "// Create or update a facility (organisation unit) matched by its code.\nupsert(\n  // 1) Metadata resource type.\n  'organisationUnits',\n  // 2) Query that uniquely identifies the record.\n  { filter: `code:eq:${$.data.facilityCode}` },\n  // 3) Full organisation unit payload.\n  {\n    code: $.data.facilityCode,\n    name: $.data.facilityName,\n    shortName: $.data.facilityName.slice(0, 50),\n    openingDate: $.data.openingDate, // e.g. '2020-01-01'\n    parent: { id: $.data.districtId },\n  }\n);"
+      "code": "// Create or update a facility (organisation unit) matched by its code.\nupsert(\n  // 1) Metadata resource type.\n  'organisationUnits',\n  // 2) Query that uniquely identifies the record.\n  { filter: `code:eq:${$.data.facilityCode}` },\n  // 3) Full organisation unit payload.\n  {\n    code: $.data.facilityCode,\n    name: $.data.facilityName,\n    shortName: state => String(state.data.facilityName).slice(0, 50),\n    openingDate: $.data.openingDate, // e.g. '2020-01-01'\n    parent: { id: $.data.districtId },\n  }\n);"
     },
     "Update Program Metadata": {
       "description": "Replaces a program's metadata (PUT requires the full object).",
-      "code": "// Update a program. PUT replaces the object, so send all required fields.\nupdate(\n  // 1) Resource type.\n  'programs',\n  // 2) Program UID.\n  $.data.programId,\n  // 3) The full program object.\n  {\n    name: 'Malaria Case Surveillance',\n    shortName: 'Malaria CS',\n    programType: 'WITHOUT_REGISTRATION',\n  }\n);"
+      "code": "// Update a program. PUT replaces the object, so send all required fields.\nupdate(\n  // 1) Resource type.\n  'programs',\n  // 2) Program UID, e.g. from $.data.programId.\n  'IpHINAT79UW',\n  // 3) The full program object.\n  {\n    name: 'Malaria Case Surveillance',\n    shortName: 'Malaria CS',\n    programType: 'WITHOUT_REGISTRATION',\n  }\n);"
     },
     "Delete Tracked Entity": {
       "description": "Deletes a tracked entity, e.g. a duplicate registration.",
       "code": "// Delete a tracked entity (e.g. a duplicate) by UID.\n// Tracker deletes are sent to /api/tracker, so pass the UID in the payload too.\ndestroy('trackedEntities', $.data.duplicateTrackedEntityId, {\n  trackedEntity: $.data.duplicateTrackedEntityId,\n});"
+    },
+    "Register Tracked Entity Instance (DHIS2 2.40 And Earlier)": {
+      "description": "Registers a person on a server that still runs the legacy tracker API (DHIS2 2.40 and earlier); answers with an ImportSummaries.",
+      "code": "// DHIS2 2.40 and earlier: POST /api/trackedEntityInstances.\n// (On 2.41+ use create('trackedEntities', ...), which goes through /api/tracker.)\ncreate('trackedEntityInstances', {\n  trackedEntityType: 'nEenWmSyUEp', // Person\n  orgUnit: $.data.facilityId, // e.g. 'DiszpKrYNg8'\n  attributes: [\n    { attribute: 'w75KJ2mc4zz', value: $.data.firstName }, // First name\n    { attribute: 'zDhUuAYrxNC', value: $.data.lastName }, // Last name\n  ],\n});"
+    },
+    "Update Tracked Entity Instance (DHIS2 2.40 And Earlier)": {
+      "description": "Updates a registered person's attributes on a server that still runs the legacy tracker API (DHIS2 2.40 and earlier). PUT replaces the attributes, so send them all.",
+      "code": "// DHIS2 2.40 and earlier: PUT /api/trackedEntityInstances/{uid}.\nupdate(\n  // 1) Resource type.\n  'trackedEntityInstances',\n  // 2) The tracked entity instance UID, e.g. from $.data.teiId.\n  'LcRd6Nyaq7T',\n  // 3) The full tracked entity instance.\n  {\n    trackedEntityType: 'nEenWmSyUEp',\n    orgUnit: 'DiszpKrYNg8',\n    attributes: [\n      { attribute: 'w75KJ2mc4zz', value: $.data.firstName },\n      { attribute: 'zDhUuAYrxNC', value: $.data.lastName },\n    ],\n  }\n);"
     }
   },
   "SEARCH": {
@@ -40,7 +48,7 @@
     },
     "Get Tracked Entity By ID": {
       "description": "Fetches a single tracked entity with its enrollments and events.",
-      "code": "// Fetch one tracked entity, including its enrollments and events.\nget(`tracker/trackedEntities/${$.data.trackedEntityId}`, {\n  program: 'IpHINAT79UW',\n  fields: '*,enrollments[*,events[*]]',\n});"
+      "code": "// Fetch one tracked entity, including its enrollments and events.\n// The tracked entity's UID, e.g. from $.data.trackedEntityId.\nget('tracker/trackedEntities/PQfMcpmXeFE', {\n  program: 'IpHINAT79UW',\n  fields: '*,enrollments[*,events[*]]',\n});"
     },
     "Get Events Updated Since Last Run": {
       "description": "Exports program events updated since a given date, for incremental syncs to a data warehouse.",
@@ -65,6 +73,18 @@
     "List Programs": {
       "description": "Lists the programs available on the instance, with their UIDs.",
       "code": "// List programs and their stages.\nget('programs', {\n  fields: 'id,name,programType,programStages[id,name]',\n  paging: false,\n});"
+    },
+    "List Tracked Entity Instances (DHIS2 2.40 And Earlier)": {
+      "description": "Lists the people registered in a program at a facility, on a server that still runs the legacy tracker API (DHIS2 2.40 and earlier).",
+      "code": "// DHIS2 2.40 and earlier: the legacy /api/trackedEntityInstances endpoint.\n// (On 2.41+ use tracker.export('trackedEntities', ...) instead.)\nget('trackedEntityInstances', {\n  ou: $.data.facilityId, // e.g. 'DiszpKrYNg8'\n  program: 'IpHINAT79UW', // Child Programme\n  fields: 'trackedEntityInstance,orgUnit,attributes[attribute,value]',\n  pageSize: 100,\n});"
+    },
+    "List Events (DHIS2 2.40 And Earlier)": {
+      "description": "Lists a program's events updated since a date, on a server that still runs the legacy tracker API (DHIS2 2.40 and earlier).",
+      "code": "// DHIS2 2.40 and earlier: the legacy /api/events endpoint.\n// (On 2.41+ use tracker.export('events', ...) instead.)\nget('events', {\n  orgUnit: $.data.facilityId, // e.g. 'DiszpKrYNg8'\n  program: 'IpHINAT79UW',\n  ouMode: 'DESCENDANTS', // include child org units\n  lastUpdatedStartDate: '2026-01-01',\n  pageSize: 100,\n});"
+    },
+    "List Enrollments (DHIS2 2.40 And Earlier)": {
+      "description": "Lists the active enrollments in a program, on a server that still runs the legacy tracker API (DHIS2 2.40 and earlier).",
+      "code": "// DHIS2 2.40 and earlier: the legacy /api/enrollments endpoint.\n// (On 2.41+ use tracker.export('enrollments', ...) instead.)\nget('enrollments', {\n  ou: $.data.facilityId, // e.g. 'DiszpKrYNg8'\n  program: 'IpHINAT79UW',\n  programStatus: 'ACTIVE',\n});"
     }
   }
 }

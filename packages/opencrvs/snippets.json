@@ -9,12 +9,20 @@
       "code": "// Create a death event at a known location. The new event id is on state.data.id.\ncreateEvent('death', {\n  createdAtLocation: $.data.facilityLocationId,\n});"
     },
     "Notify Event": {
-      "description": "Sends declaration data for an event created in an earlier step.",
-      "code": "// Send declaration data for an existing event (e.g. from createEvent).\nnotifyEvent(\n  // 1) Event id from the previous step.\n  $.data.id,\n  // 2) Flat, dotted-key declaration.\n  {\n    'child.name': { firstname: 'Amina', surname: 'Okello' },\n    'child.dob': '2026-10-28',\n    'child.gender': 'female',\n  },\n  // 3) Options: the office location id (a leaf location), saved on state earlier.\n  { createdAtLocation: $.locationId }\n);"
+      "description": "Creates an event and sends its declaration data in a second step, which is what submitBirthNotification does in one call.",
+      "code": "// Create a birth event, then send its declaration data.\ncreateEvent('birth', { createdAtLocation: $.locationId });\n\n// createEvent leaves the new event on state.data.\nnotifyEvent(\n  // 1) Event id from the previous step.\n  $.data.id,\n  // 2) Flat, dotted-key declaration.\n  {\n    'child.name': { firstname: 'Amina', surname: 'Okello' },\n    'child.dob': '2026-10-28',\n    'child.gender': 'female',\n  },\n  // 3) Options: the office location id (a leaf location), saved on state earlier.\n  { createdAtLocation: $.locationId }\n);"
     },
     "Send FHIR Birth Notification Bundle": {
       "description": "Submits a legacy (v1) FHIR document bundle to the gateway's notification endpoint.",
       "code": "// Submit a FHIR birth notification for v1 gateway deployments.\n// Build the entries upstream, e.g. with createDocumentEntry() and fhir-4 builders.\ncreateBirthNotification($.data.bundleEntries);"
+    },
+    "Register Health Facility": {
+      "description": "Adds a new health facility under an existing administrative area (OpenCRVS 2.1+), e.g. when a facility registry publishes a new site.",
+      "code": "// Create a health facility location in its district (OpenCRVS 2.1+).\nhttp.post(\n  '/api/events/locations',\n  {\n    name: $.data.facilityName,\n    externalId: $.data.facilityCode, // the facility registry's code\n    administrativeAreaId: $.data.districtId,\n    locationType: 'HEALTH_FACILITY',\n  },\n  { host: 'register' }\n);"
+    },
+    "Schedule Facility Rename": {
+      "description": "Appends a dated version to a location (OpenCRVS 2.1+): the rename takes effect on effectiveFrom, and lastVersionId guards against concurrent edits.",
+      "code": "// Rename a facility from a future date. Locations are versioned: a PUT\n// appends a version and must quote the latest versionId it has seen.\nhttp.request('GET', '/api/events/locations', {}, {\n  host: 'register',\n  params: { locationType: 'HEALTH_FACILITY' },\n});\n\nfn((state) => {\n  state.facility = state.data.find((l) => l.externalId === 'HPGiE9Jjh2r');\n  return state;\n});\n\nhttp.request(\n  'PUT',\n  (state) => `/api/events/locations/${state.facility.id}`,\n  (state) => ({\n    name: 'Ngelehun Community Health Centre',\n    externalId: state.facility.externalId,\n    status: 'active',\n    effectiveFrom: '2027-01-01',\n    lastVersionId: state.facility.versions.at(-1).versionId,\n  }),\n  { host: 'register' }\n);"
     }
   },
   "SEARCH": {
@@ -29,6 +37,14 @@
     "Get Locations": {
       "description": "Fetches the country's admin areas and facilities, e.g. to map facility codes to OpenCRVS location ids.",
       "code": "// List locations from the country config service.\ngetLocations();"
+    },
+    "List Administrative Areas": {
+      "description": "Fetches the active country > district tree (OpenCRVS 2.1+), e.g. to map district codes from a source system to OpenCRVS administrative area ids.",
+      "code": "// List active administrative areas from the events service (OpenCRVS 2.1+).\nhttp.request('GET', '/api/events/administrative-areas', {}, {\n  host: 'register',\n  params: { isActive: true },\n});\n\nfn((state) => {\n  // Index areas by their external code for later lookups.\n  state.areaIdByCode = Object.fromEntries(\n    state.data.map((area) => [area.externalId, area.id])\n  );\n  return state;\n});"
+    },
+    "Search Registered Births (v2)": {
+      "description": "Lists registered birth events through the v2 events search endpoint; OpenCRVS v2 has no GET collection route for events.",
+      "code": "// Search registered births on an OpenCRVS v2 deployment.\nhttp.post(\n  '/api/events/events/search',\n  {\n    query: {\n      type: 'and',\n      clauses: [\n        { eventType: 'v2.birth', status: { type: 'anyOf', terms: ['REGISTERED'] } },\n      ],\n    },\n    limit: 50,\n    offset: 0,\n  },\n  { host: 'register' }\n);"
     }
   }
 }

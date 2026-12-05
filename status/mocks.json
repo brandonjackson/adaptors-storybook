@@ -1,11 +1,11 @@
 {
   "$comment": "Synced from openfn-mocker by `node tools/sync-coverage.mjs`; do not edit by hand.",
-  "source": "openfn-mocker (local clone)",
+  "source": "https://raw.githubusercontent.com/brandonjackson/openfn-mocker/main/coverage.json",
   "totals": {
     "systems": 64,
-    "specOperations": 18339,
-    "exercised": 532,
-    "percent": 2.9
+    "specOperations": 17983,
+    "exercised": 572,
+    "percent": 3.2
   },
   "adaptors": {
     "asana": {
@@ -130,15 +130,15 @@
     },
     "dhis2": {
       "system": "dhis2",
-      "specOperations": 2575,
-      "exercised": 21,
-      "percent": 0.8,
+      "specOperations": 2609,
+      "exercised": 30,
+      "percent": 1.1,
       "routes": 25,
-      "verified": 16,
+      "verified": 22,
       "counts": {
-        "conforming": 7,
+        "conforming": 13,
         "deviating": 9,
-        "unchecked": 9,
+        "unchecked": 3,
         "failing": 0,
         "unexercised": 0
       }
@@ -280,7 +280,7 @@
     },
     "godata": {
       "system": "godata",
-      "specOperations": 507,
+      "specOperations": 508,
       "exercised": 22,
       "percent": 4.3,
       "routes": 22,
@@ -385,15 +385,15 @@
     },
     "kobotoolbox": {
       "system": "kobotoolbox",
-      "specOperations": 280,
-      "exercised": 14,
-      "percent": 5,
+      "specOperations": 278,
+      "exercised": 15,
+      "percent": 5.4,
       "routes": 15,
-      "verified": 14,
+      "verified": 15,
       "counts": {
         "conforming": 11,
-        "deviating": 3,
-        "unchecked": 1,
+        "deviating": 4,
+        "unchecked": 0,
         "failing": 0,
         "unexercised": 0
       }
@@ -520,7 +520,7 @@
     },
     "msupply": {
       "system": "msupply",
-      "specOperations": 309,
+      "specOperations": 331,
       "exercised": 1,
       "percent": 0.3,
       "routes": 1,
@@ -550,14 +550,14 @@
     },
     "ocl": {
       "system": "ocl",
-      "specOperations": 1966,
+      "specOperations": 1522,
       "exercised": 7,
-      "percent": 0.4,
+      "percent": 0.5,
       "routes": 7,
       "verified": 7,
       "counts": {
-        "conforming": 2,
-        "deviating": 5,
+        "conforming": 7,
+        "deviating": 0,
         "unchecked": 0,
         "failing": 0,
         "unexercised": 0
@@ -610,13 +610,13 @@
     },
     "opencrvs": {
       "system": "opencrvs",
-      "specOperations": 24,
-      "exercised": 6,
-      "percent": 25,
-      "routes": 8,
-      "verified": 6,
+      "specOperations": 31,
+      "exercised": 13,
+      "percent": 41.9,
+      "routes": 15,
+      "verified": 13,
       "counts": {
-        "conforming": 6,
+        "conforming": 13,
         "deviating": 0,
         "unchecked": 0,
         "failing": 0,
@@ -685,7 +685,7 @@
     },
     "openlmis": {
       "system": "openlmis",
-      "specOperations": 456,
+      "specOperations": 461,
       "exercised": 5,
       "percent": 1.1,
       "routes": 15,
@@ -745,17 +745,17 @@
     },
     "primero": {
       "system": "primero",
-      "specOperations": 217,
-      "exercised": 6,
-      "percent": 2.8,
-      "routes": 15,
-      "verified": 6,
+      "specOperations": 224,
+      "exercised": 29,
+      "percent": 12.9,
+      "routes": 31,
+      "verified": 29,
       "counts": {
-        "conforming": 6,
+        "conforming": 29,
         "deviating": 0,
         "unchecked": 0,
         "failing": 0,
-        "unexercised": 9
+        "unexercised": 2
       }
     },
     "progres": {
@@ -790,9 +790,9 @@
     },
     "resourcemap": {
       "system": "resourcemap",
-      "specOperations": 37,
+      "specOperations": 51,
       "exercised": 3,
-      "percent": 8.1,
+      "percent": 5.9,
       "routes": 3,
       "verified": 3,
       "counts": {

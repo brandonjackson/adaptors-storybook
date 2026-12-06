@@ -1,7 +1,7 @@
 {
   "$comment": "Synced from openfn-api-specs by `node tools/sync-coverage.mjs`; do not edit by hand.",
   "source": "https://raw.githubusercontent.com/brandonjackson/openfn-api-specs/main/specs/adaptors/manifest.json",
-  "dataUpdatedAt": "2026-12-05",
+  "dataUpdatedAt": "2026-12-06",
   "adaptors": {
     "arcgis": {
       "hasOpenapi": true,
@@ -352,7 +352,7 @@
       "operations": 57,
       "resourceGroups": 18,
       "capturedAt": "2026-11-16",
-      "lastCheckedAt": "2026-11-23"
+      "lastCheckedAt": "2026-12-06"
     },
     "formsg": {
       "hasOpenapi": true,
@@ -1220,10 +1220,10 @@
       "coverage": "full",
       "completeness": "best-effort",
       "completenessReason": "derived-from-vendor-source",
-      "operations": 70,
-      "resourceGroups": 14,
-      "capturedAt": "2026-11-14",
-      "lastCheckedAt": "2026-11-14"
+      "operations": 101,
+      "resourceGroups": 16,
+      "capturedAt": "2026-12-06",
+      "lastCheckedAt": "2026-12-06"
     },
     "surveycto": {
       "hasOpenapi": true,

@@ -261,6 +261,21 @@ const SAMPLE_DATA = `fn(state => {
 });
 `;
 
+/**
+ * A few adaptors (flutterwave) don't re-export common's `fn`, so the
+ * SAMPLE_DATA prelude would throw `fn is not defined` before the snippet ran.
+ * For those, a local stand-in (`fn(f)` is just the operation `f`) goes first;
+ * adaptors that do export `fn` keep their own. Read from the installed build,
+ * since ast.json doesn't list common's re-exports.
+ */
+function exportsFn(adaptor: string, version: string): boolean {
+  const dist = join(REPO_DIR, 'node_modules', '@openfn', `language-${adaptor}_${version}`, 'dist', 'index.js');
+  if (!existsSync(dist)) return true;
+  const src = readFileSync(dist, 'utf8');
+  return /\bfn: \(\) => fn\b|export \* from ["']@openfn\/language-common["']|export\s*\{[^}]*\bfn\b/.test(src);
+}
+const FN_SHIM = 'const fn = (f) => f;\n';
+
 function runSnippet(
   adaptor: string,
   version: string,
@@ -272,7 +287,7 @@ function runSnippet(
   mkdirSync(dir, { recursive: true });
   const wf = {
     workflow: {
-      steps: [{ id: 'snippet', adaptor: `@openfn/language-${adaptor}@${version}`, configuration, expression: SAMPLE_DATA + code + '\n' }],
+      steps: [{ id: 'snippet', adaptor: `@openfn/language-${adaptor}@${version}`, configuration, expression: (exportsFn(adaptor, version) ? '' : FN_SHIM) + SAMPLE_DATA + code + '\n' }],
     },
   };
   const wfPath = join(dir, 'workflow.json');
@@ -302,7 +317,13 @@ function runSnippet(
         /* none written */
       }
       const errors = Object.values(state?.errors ?? {}).map((e: any) => e?.message ?? String(e));
-      const fatal = log.match(/(CRITICAL ERROR[^\n]*|[✗×][^\n]*)/g) ?? [];
+      const allFatal = log.match(/(CRITICAL ERROR[^\n]*|[✗×][^\n]*)/g) ?? [];
+      // The runtime's generic lines ("snippet aborted with error", "CRITICAL
+      // ERROR! Aborting execution") come before the one naming the cause, which
+      // is the one worth recording; keep a generic line only if that's all there is.
+      const generic = /snippet aborted with error|CRITICAL ERROR! Aborting execution|Additional error details|Check state\.errors/;
+      const specific = allFatal.filter((l) => !generic.test(l));
+      const fatal = specific.length ? specific : allFatal;
       const started = /√ snippet completed|snippet/.test(log) && !/Failed to install|Command failed: npm install/.test(log);
       done({
         ok: code === 0 && !timedOut && errors.length === 0 && fatal.length === 0,

@@ -11,6 +11,10 @@
     "API Request (Beta)": {
       "description": "Raw HTTP request with authentication.",
       "code": "// Not supported: this adaptor has no generic request helper. It only exposes\n// createCustomer (POST /customers), createPaymentMethod (POST /payment-methods)\n// and initiatePayment (POST /charges).\n// For any other endpoint, use the HTTP adaptor in a separate step with your\n// secret key as a Bearer token.\ncreateCustomer({\n  email: $.data.email,\n  name: { first: $.data.firstName, last: $.data.lastName },\n});"
+    },
+    "Save Mobile Money Payment Method": {
+      "description": "Saves a beneficiary's mobile money wallet as a reusable payment method, so later charges can reference it by id.",
+      "code": "// Save a mobile money wallet as a payment method for a customer.\n// createPaymentMethod checks for a plain object before it resolves\n// references, so read state per field (an object using $ is rejected).\ncreatePaymentMethod({\n  type: 'mobile_money',\n  customer_id: state => state.data.customerId,\n  mobile_money: {\n    // e.g. 'MTN' in Ghana, 'MPESA' in Kenya.\n    network: state => state.data.network,\n    country_code: state => state.data.countryCode, // e.g. '233'\n    phone_number: state => state.data.phoneNumber,\n  },\n});\n// Keep the new id (state.data.id) to charge this wallet later with initiatePayment."
     }
   },
   "SEARCH": {

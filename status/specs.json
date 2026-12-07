@@ -1,7 +1,7 @@
 {
   "$comment": "Synced from openfn-api-specs by `node tools/sync-coverage.mjs`; do not edit by hand.",
   "source": "https://raw.githubusercontent.com/brandonjackson/openfn-api-specs/main/specs/adaptors/manifest.json",
-  "dataUpdatedAt": "2026-12-06",
+  "dataUpdatedAt": "2026-12-07",
   "adaptors": {
     "arcgis": {
       "hasOpenapi": true,
@@ -651,7 +651,7 @@
       "operations": 60,
       "resourceGroups": 14,
       "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-07"
     },
     "medicmobile": {
       "hasOpenapi": true,
@@ -767,8 +767,8 @@
       "completenessReason": "docs-only",
       "operations": 52,
       "resourceGroups": 18,
-      "capturedAt": "2026-11-16",
-      "lastCheckedAt": "2026-11-16"
+      "capturedAt": "2026-12-07",
+      "lastCheckedAt": "2026-12-07"
     },
     "msgraph": {
       "hasOpenapi": true,

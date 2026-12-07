@@ -23,12 +23,52 @@
     "Custom Daraja Request": {
       "description": "Makes a raw request to any Daraja endpoint with authentication handled for you.",
       "code": "// Call a Daraja endpoint directly. Paths are relative to the baseUrl.\nrequest(\n  // 1) HTTP method.\n  'POST',\n  // 2) Daraja path.\n  '/mpesa/c2b/v1/registerurl',\n  // 3) JSON body.\n  {\n    ShortCode: $.configuration.short_code,\n    ResponseType: 'Completed',\n    ConfirmationURL: 'https://app.openfn.org/i/<confirmation-webhook-id>',\n    ValidationURL: 'https://app.openfn.org/i/<validation-webhook-id>',\n  }\n);"
+    },
+    "Pay Health Worker Stipend (B2C)": {
+      "description": "Sends money from your B2C shortcode to a person's M-Pesa wallet, e.g. a community health worker stipend.",
+      "code": "// Pay a community health worker's monthly stipend to their M-Pesa number.\n// initiatorName and securityCredential are extra fields added to the M-Pesa credential.\nrequest('POST', '/mpesa/b2c/v3/paymentrequest', {\n  OriginatorConversationID: $.data.paymentId, // your own unique id for this payment\n  InitiatorName: $.configuration.initiatorName,\n  SecurityCredential: $.configuration.securityCredential,\n  CommandID: 'BusinessPayment', // or SalaryPayment, PromotionPayment\n  Amount: $.data.amount,\n  PartyA: $.configuration.short_code, // your B2C shortcode\n  PartyB: $.data.phone, // recipient, format 2547XXXXXXXX\n  Remarks: 'CHW stipend',\n  QueueTimeOutURL: 'https://app.openfn.org/i/<timeout-webhook-id>',\n  ResultURL: 'https://app.openfn.org/i/<result-webhook-id>', // receives the outcome\n  Occassion: $.data.period, // note Daraja's spelling\n});"
+    },
+    "Pay A Pochi La Biashara Wallet": {
+      "description": "Pays a small trader's Pochi la Biashara wallet from your B2C shortcode.",
+      "code": "// Pay a market vendor who receives payments on Pochi la Biashara.\nrequest('POST', '/mpesa/b2pochi/v1/paymentrequest', {\n  OriginatorConversationID: $.data.paymentId,\n  InitiatorName: $.configuration.initiatorName,\n  SecurityCredential: $.configuration.securityCredential,\n  CommandID: 'BusinessPayToPochi',\n  Amount: $.data.amount,\n  PartyA: $.configuration.short_code,\n  PartyB: $.data.vendorPhone, // the Pochi owner's phone, 2547XXXXXXXX\n  Remarks: 'Food basket purchase',\n  QueueTimeOutURL: 'https://app.openfn.org/i/<timeout-webhook-id>',\n  ResultURL: 'https://app.openfn.org/i/<result-webhook-id>',\n  Occassion: $.data.orderNo,\n});"
+    },
+    "Reverse A Payment": {
+      "description": "Asks M-Pesa to reverse a payment received into your shortcode, e.g. a duplicate.",
+      "code": "// Reverse a duplicate payment into your paybill. The outcome is sent to ResultURL.\nrequest('POST', '/mpesa/reversal/v1/request', {\n  Initiator: $.configuration.initiatorName,\n  SecurityCredential: $.configuration.securityCredential,\n  CommandID: 'TransactionReversal',\n  TransactionID: $.data.mpesaReceipt, // the receipt to reverse, e.g. 'QGR7EFGH34'\n  Amount: $.data.amount,\n  ReceiverParty: $.configuration.short_code, // your shortcode, which received the money\n  RecieverIdentifierType: '11', // note Daraja's spelling\n  Remarks: 'Duplicate payment',\n  QueueTimeOutURL: 'https://app.openfn.org/i/<timeout-webhook-id>',\n  ResultURL: 'https://app.openfn.org/i/<result-webhook-id>',\n  Occasion: $.data.invoiceNo,\n});"
+    },
+    "Generate Payment QR Code": {
+      "description": "Generates a dynamic M-Pesa QR code a customer scans to pay a fixed amount.",
+      "code": "// Generate a QR code for a clinic invoice. The response's QRCode is a base64 PNG.\nrequest('POST', '/mpesa/qrcode/v1/generate', {\n  MerchantName: 'Kibera Community Clinic',\n  RefNo: $.data.invoiceNo, // shown to the payer\n  Amount: 300, // whole shillings\n  TrxCode: 'PB', // PB = paybill, BG = buy goods, SM = send money, SB = send to business\n  CPI: $.configuration.short_code, // paybill, till or phone, matching TrxCode\n  Size: '300', // image size in pixels\n});"
+    },
+    "Push Payment Prompt To A Merchant (B2B Express Checkout)": {
+      "description": "Sends a USSD prompt to a merchant's till operator to pay your business.",
+      "code": "// Ask a partner pharmacy to pay for a stock transfer, by USSD prompt on their till.\nrequest('POST', '/v1/ussdpush/get-msisdn', {\n  primaryShortCode: $.data.merchantTill, // the merchant who pays\n  receiverShortCode: $.configuration.short_code, // your paybill, which receives\n  amount: $.data.amount,\n  paymentRef: $.data.transferNo,\n  callbackUrl: 'https://app.openfn.org/i/<result-webhook-id>',\n  partnerName: 'County Medical Stores',\n  RequestRefID: $.data.requestId, // a unique id (UUID) per prompt\n});"
+    },
+    "Set Up A Monthly Standing Order (M-Pesa Ratiba)": {
+      "description": "Creates a recurring M-Pesa payment from a customer to your paybill.",
+      "code": "// Enrol a member in a monthly insurance premium collection.\nrequest('POST', '/standingorder/v1/createStandingOrderExternal', {\n  StandingOrderName: $.data.memberNo, // unique per customer\n  StartDate: '20270101', // YYYYMMDD\n  EndDate: '20271231',\n  BusinessShortCode: $.configuration.short_code,\n  TransactionType: 'Standing Order Customer Pay Bill',\n  ReceiverPartyIdentifierType: '4', // 4 = paybill, 2 = till\n  Amount: $.data.premium,\n  PartyA: $.data.phone, // payer, 2547XXXXXXXX\n  CallBackURL: 'https://app.openfn.org/i/<result-webhook-id>',\n  AccountReference: $.data.memberNo,\n  TransactionDesc: 'Monthly premium',\n  Frequency: '4', // 1 one-off, 2 daily, 3 weekly, 4 monthly, 5 bi-monthly, ...\n});"
     }
   },
   "SEARCH": {
     "Check Transaction Status": {
       "description": "Queries the status of an M-Pesa transaction by its receipt number.",
       "code": "// Check whether a payment went through. The result is sent to ResultURL.\n// This operation doesn't resolve $ references in its body, so build it inside fn().\n// initiatorName and securityCredential are extra fields added to the M-Pesa credential.\nfn(state =>\n  checkTransactionStatus({\n    Initiator: state.configuration.initiatorName,\n    SecurityCredential: state.configuration.securityCredential,\n    TransactionID: state.data.mpesaReceipt, // e.g. 'OEI2AK4Q16'\n    PartyA: state.configuration.short_code,\n    IdentifierType: 4, // 4 = organisation shortcode\n    ResultURL: 'https://app.openfn.org/i/<result-webhook-id>',\n    QueueTimeOutURL: 'https://app.openfn.org/i/<timeout-webhook-id>',\n    Remarks: 'Reconciliation check',\n    Occassion: 'Monthly reconciliation', // note Daraja's spelling\n  })(state)\n);"
+    },
+    "Check Payment Prompt Result": {
+      "description": "Checks whether a customer completed, cancelled or ignored an STK push prompt.",
+      "code": "// Check the outcome of an STK push using the CheckoutRequestID it returned.\n// Password is base64(shortcode + passkey + timestamp), as for stkPush.\nfn(state => {\n  const timestamp = new Date().toISOString().replace(/[^0-9]/g, '').slice(0, 14);\n  const password = Buffer.from(\n    state.configuration.short_code + state.configuration.pass_key + timestamp\n  ).toString('base64');\n  return request('POST', '/mpesa/stkpushquery/v1/query', {\n    BusinessShortCode: state.configuration.short_code,\n    Password: password,\n    Timestamp: timestamp,\n    CheckoutRequestID: 'ws_CO_01012024090000000001', // e.g. state.data.checkoutRequestId, from stkPush\n  })(state);\n});"
+    },
+    "Check Account Balance": {
+      "description": "Asks M-Pesa for your shortcode's account balances; they arrive on ResultURL.",
+      "code": "// Request the balance of your paybill's accounts. The result is sent to ResultURL.\nrequest('POST', '/mpesa/accountbalance/v1/query', {\n  Initiator: $.configuration.initiatorName,\n  SecurityCredential: $.configuration.securityCredential,\n  CommandID: 'AccountBalance',\n  PartyA: $.configuration.short_code,\n  IdentifierType: '4', // 4 = organisation shortcode\n  Remarks: 'Daily balance check',\n  QueueTimeOutURL: 'https://app.openfn.org/i/<timeout-webhook-id>',\n  ResultURL: 'https://app.openfn.org/i/<result-webhook-id>',\n});"
+    },
+    "Pull Paybill Transactions": {
+      "description": "Lists the C2B payments received into your shortcode over a period, for reconciliation.",
+      "code": "// Pull last month's paybill payments (the shortcode must be registered for Pull first).\nrequest('POST', '/pulltransactions/v1/query', {\n  ShortCode: $.configuration.short_code,\n  StartDate: '2026-11-01 00:00:00',\n  EndDate: '2026-11-30 23:59:59',\n  OffSetValue: '0', // page through results 1000 at a time\n});"
+    },
+    "Look Up A Business By Shortcode": {
+      "description": "Returns the registered organisation name behind a paybill or till (B2B Hakikisha), before you pay it.",
+      "code": "// Confirm who owns a supplier's paybill before paying it.\nrequest('POST', '/sfcverify/v1/query/info', {\n  IdentifierType: '4', // 4 = paybill / shortcode\n  Identifier: $.data.supplierPaybill, // e.g. '572572'\n});"
     }
   }
 }

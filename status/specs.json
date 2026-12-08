@@ -1,7 +1,7 @@
 {
   "$comment": "Synced from openfn-api-specs by `node tools/sync-coverage.mjs`; do not edit by hand.",
   "source": "https://raw.githubusercontent.com/brandonjackson/openfn-api-specs/main/specs/adaptors/manifest.json",
-  "dataUpdatedAt": "2026-12-07",
+  "dataUpdatedAt": "2026-12-08",
   "adaptors": {
     "arcgis": {
       "hasOpenapi": true,
@@ -24,10 +24,10 @@
       "coverage": "full",
       "completeness": "complete",
       "completenessReason": null,
-      "operations": 271,
-      "resourceGroups": 52,
-      "capturedAt": "2026-11-21",
-      "lastCheckedAt": "2026-11-21"
+      "operations": 306,
+      "resourceGroups": 58,
+      "capturedAt": "2026-12-08",
+      "lastCheckedAt": "2026-12-08"
     },
     "aws-s3": {
       "hasOpenapi": true,
@@ -78,8 +78,8 @@
       "completenessReason": null,
       "operations": 49,
       "resourceGroups": 8,
-      "capturedAt": "2026-11-21",
-      "lastCheckedAt": "2026-11-21"
+      "capturedAt": "2026-12-08",
+      "lastCheckedAt": "2026-12-08"
     },
     "browserless": {
       "hasOpenapi": true,
@@ -89,10 +89,10 @@
       "coverage": "full",
       "completeness": "complete",
       "completenessReason": null,
-      "operations": 106,
+      "operations": 110,
       "resourceGroups": 18,
-      "capturedAt": "2026-11-21",
-      "lastCheckedAt": "2026-11-21"
+      "capturedAt": "2026-12-08",
+      "lastCheckedAt": "2026-12-08"
     },
     "cartodb": {
       "hasOpenapi": true,
@@ -115,10 +115,10 @@
       "coverage": "full",
       "completeness": "complete",
       "completenessReason": null,
-      "operations": 388,
+      "operations": 421,
       "resourceGroups": 47,
-      "capturedAt": "2026-11-21",
-      "lastCheckedAt": "2026-11-21"
+      "capturedAt": "2026-12-08",
+      "lastCheckedAt": "2026-12-08"
     },
     "cht": {
       "hasOpenapi": true,
@@ -375,10 +375,10 @@
       "coverage": "full",
       "completeness": "complete",
       "completenessReason": null,
-      "operations": 88,
+      "operations": 92,
       "resourceGroups": 23,
-      "capturedAt": "2026-11-21",
-      "lastCheckedAt": "2026-11-21"
+      "capturedAt": "2026-12-08",
+      "lastCheckedAt": "2026-12-08"
     },
     "ghana-bdr": {
       "hasOpenapi": true,
@@ -416,8 +416,8 @@
       "completenessReason": null,
       "operations": 91,
       "resourceGroups": 15,
-      "capturedAt": "2026-11-21",
-      "lastCheckedAt": "2026-11-21"
+      "capturedAt": "2026-12-08",
+      "lastCheckedAt": "2026-12-08"
     },
     "godata": {
       "hasOpenapi": true,
@@ -442,8 +442,8 @@
       "completenessReason": null,
       "operations": 68,
       "resourceGroups": 14,
-      "capturedAt": "2026-11-21",
-      "lastCheckedAt": "2026-11-21"
+      "capturedAt": "2026-12-08",
+      "lastCheckedAt": "2026-12-08"
     },
     "googlehealthcare": {
       "hasOpenapi": true,
@@ -455,8 +455,8 @@
       "completenessReason": null,
       "operations": 154,
       "resourceGroups": 24,
-      "capturedAt": "2026-11-21",
-      "lastCheckedAt": "2026-11-21"
+      "capturedAt": "2026-12-08",
+      "lastCheckedAt": "2026-12-08"
     },
     "googlesheets": {
       "hasOpenapi": true,
@@ -468,8 +468,8 @@
       "completenessReason": null,
       "operations": 17,
       "resourceGroups": 4,
-      "capturedAt": "2026-11-21",
-      "lastCheckedAt": "2026-11-21"
+      "capturedAt": "2026-12-08",
+      "lastCheckedAt": "2026-12-08"
     },
     "hive": {
       "hasOpenapi": true,
@@ -858,8 +858,8 @@
       "completenessReason": null,
       "operations": 1522,
       "resourceGroups": 25,
-      "capturedAt": "2026-12-04",
-      "lastCheckedAt": "2026-12-04"
+      "capturedAt": "2026-12-08",
+      "lastCheckedAt": "2026-12-08"
     },
     "odk": {
       "hasOpenapi": true,
@@ -871,8 +871,8 @@
       "completenessReason": null,
       "operations": 186,
       "resourceGroups": 34,
-      "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "capturedAt": "2026-12-08",
+      "lastCheckedAt": "2026-12-08"
     },
     "odoo": {
       "hasOpenapi": true,
@@ -1090,10 +1090,10 @@
       "coverage": "full",
       "completeness": "complete",
       "completenessReason": null,
-      "operations": 935,
+      "operations": 939,
       "resourceGroups": 104,
-      "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "capturedAt": "2026-12-08",
+      "lastCheckedAt": "2026-12-08"
     },
     "rapidpro": {
       "hasOpenapi": true,
@@ -1246,10 +1246,10 @@
       "coverage": "full",
       "completeness": "complete",
       "completenessReason": null,
-      "operations": 173,
+      "operations": 178,
       "resourceGroups": 18,
-      "capturedAt": "2026-11-21",
-      "lastCheckedAt": "2026-11-21"
+      "capturedAt": "2026-12-08",
+      "lastCheckedAt": "2026-12-08"
     },
     "testing": {
       "hasOpenapi": true,
@@ -1274,8 +1274,8 @@
       "completenessReason": null,
       "operations": 197,
       "resourceGroups": 75,
-      "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "capturedAt": "2026-12-08",
+      "lastCheckedAt": "2026-12-08"
     },
     "varo": {
       "hasOpenapi": true,
@@ -1337,10 +1337,10 @@
       "coverage": "full",
       "completeness": "complete",
       "completenessReason": null,
-      "operations": 106,
+      "operations": 109,
       "resourceGroups": 19,
-      "capturedAt": "2026-11-21",
-      "lastCheckedAt": "2026-11-21"
+      "capturedAt": "2026-12-08",
+      "lastCheckedAt": "2026-12-08"
     },
     "zoho": {
       "hasOpenapi": true,

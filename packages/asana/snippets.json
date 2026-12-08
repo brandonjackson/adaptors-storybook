@@ -2,7 +2,7 @@
   "CREATE": {
     "Add Task to Section of Project": {
       "description": "Adds a Task to a Section of a Project.",
-      "code": "// Move a task into a section of a project.\nrequest(`/sections/${$.data.sectionGid}/addTask`, {\n  method: 'POST',\n  body: {\n    data: {\n      // The task to add to the section.\n      task: $.data.taskGid,\n    },\n  },\n});"
+      "code": "// Move a task into a section of a project.\n// Example gids; in a workflow these usually come from $.data.\nrequest('/sections/sect_seed03/addTask', {\n  method: 'POST',\n  body: {\n    data: {\n      // The task to add to the section.\n      task: 'task_seed01',\n    },\n  },\n});"
     },
     "Create Comment/Story": {
       "description": "Adds a comment or story to a task.",
@@ -10,7 +10,7 @@
     },
     "Create Duplicate Task": {
       "description": "Duplicates an existing task.",
-      "code": "// Duplicate an existing task.\nrequest(`/tasks/${$.data.taskGid}/duplicate`, {\n  method: 'POST',\n  body: {\n    data: {\n      // Name for the new task.\n      name: `Copy of ${$.data.taskName}`,\n      // Comma-separated list of fields to copy over.\n      include: 'assignee,notes,projects,subtasks,tags',\n    },\n  },\n});"
+      "code": "// Duplicate an existing task.\n// The task to copy (an example gid; usually from $.data).\nrequest('/tasks/task_seed01/duplicate', {\n  method: 'POST',\n  body: {\n    data: {\n      // Name for the new task.\n      name: `Copy of ${$.data.taskName}`,\n      // Comma-separated list of fields to copy over.\n      include: 'assignee,notes,projects,subtasks,tags',\n    },\n  },\n});"
     },
     "Create Project": {
       "description": "Adds a new project.",
@@ -18,7 +18,7 @@
     },
     "Create Section": {
       "description": "Creates a new section within a project.",
-      "code": "// Create a new section within a project.\nrequest(`/projects/${$.data.projectGid}/sections`, {\n  method: 'POST',\n  body: {\n    data: {\n      name: 'Awaiting lab results',\n    },\n  },\n});"
+      "code": "// Create a new section within a project.\n// The project to add the section to (an example gid).\nrequest('/projects/proj_seed02/sections', {\n  method: 'POST',\n  body: {\n    data: {\n      name: 'Awaiting lab results',\n    },\n  },\n});"
     },
     "Create Task": {
       "description": "Creates a new task in Asana with specified details.",
@@ -26,11 +26,11 @@
     },
     "Create Task From Template": {
       "description": "Creates a new task in Asana from a selected template.",
-      "code": "// Create a task from a task template.\nrequest(`/task_templates/${$.data.taskTemplateGid}/instantiateTask`, {\n  method: 'POST',\n  body: {\n    data: {\n      // Name of the new task.\n      name: `Home visit: ${$.data.householdId}`,\n    },\n  },\n});"
+      "code": "// Create a task from a task template.\n// The task template's gid (an example; list them with GET /task_templates?project=<gid>).\nrequest('/task_templates/tmpl_seed01/instantiateTask', {\n  method: 'POST',\n  body: {\n    data: {\n      // Name of the new task.\n      name: `Home visit: ${$.data.householdId}`,\n    },\n  },\n});"
     },
     "Update Task": {
       "description": "Updates multiple properties of an existing Asana task.",
-      "code": "// Update properties on an existing task.\nupdateTask(\n  // 1) Task gid.\n  $.data.taskGid,\n  // 2) Fields to change.\n  {\n    name: 'Updated task title',\n    completed: true,\n    notes: 'Closed after upstream sync.',\n  }\n);"
+      "code": "// Update properties on an existing task.\nupdateTask(\n  // 1) Task gid.\n  'task_seed01',\n  // 2) Fields to change.\n  {\n    name: 'Updated task title',\n    completed: true,\n    notes: 'Closed after upstream sync.',\n  }\n);"
     },
     "API Request (Beta)": {
       "description": "Raw HTTP request with authentication.",
@@ -40,7 +40,7 @@
   "SEARCH": {
     "Find All Tasks From Project": {
       "description": "Searches for all tasks in a specific project with optional filters.",
-      "code": "// List tasks in a project.\ngetTasks(\n  // 1) Project gid.\n  $.data.projectGid,\n  // 2) Query params.\n  {\n    // Fields to return per task.\n    opt_fields: 'name,notes,assignee,completed,due_on',\n    // Cap the result size.\n    limit: 100,\n  }\n);"
+      "code": "// List tasks in a project.\ngetTasks(\n  // 1) Project gid.\n  'proj_seed01',\n  // 2) Query params.\n  {\n    // Fields to return per task.\n    opt_fields: 'name,notes,assignee,completed,due_on',\n    // Cap the result size.\n    limit: 100,\n  }\n);"
     },
     "Find Project": {
       "description": "Finds an existing project.",
@@ -48,11 +48,11 @@
     },
     "Find Section in Project": {
       "description": "Finds an existing section within a workspace project.",
-      "code": "// List the sections in a project, then keep the one matching a name.\nrequest(`/projects/${$.data.projectGid}/sections`, {\n  query: { opt_fields: 'name' },\n});\n\nfn(state => {\n  state.data = state.data.find(section => section.name === 'Awaiting lab results');\n  return state;\n});"
+      "code": "// List the sections in a project, then keep the one matching a name.\nrequest('/projects/proj_seed02/sections', {\n  query: { opt_fields: 'name' },\n});\n\nfn(state => {\n  state.data = state.data.find(section => section.name === 'Awaiting lab results');\n  return state;\n});"
     },
     "Find Task Comments": {
       "description": "Finds comments for a specific task.",
-      "code": "// List the stories on a task, then keep only the comments.\nrequest(`/tasks/${$.data.taskGid}/stories`, {\n  query: { opt_fields: 'type,text,created_by.name,created_at' },\n});\n\nfn(state => {\n  state.data = state.data.filter(story => story.type === 'comment');\n  return state;\n});"
+      "code": "// List the stories on a task, then keep only the comments.\nrequest('/tasks/task_seed01/stories', {\n  query: { opt_fields: 'type,text,created_by.name,created_at' },\n});\n\nfn(state => {\n  state.data = state.data.filter(story => story.type === 'comment');\n  return state;\n});"
     },
     "Find Tasks in Workspace": {
       "description": "Searches for tasks in a workspace using Asana's search API (premium only).",
@@ -60,7 +60,19 @@
     },
     "Find User": {
       "description": "Finds an existing user of your Asana account.",
-      "code": "// Find a user in a workspace by email (or user gid).\nrequest(\n  `/workspaces/${$.configuration.workspaceGid}/users/${$.data.email}`,\n  {\n    query: { opt_fields: 'name,email' },\n  }\n);"
+      "code": "// Find a user in a workspace by email (or user gid).\nrequest(\n  `/workspaces/${$.configuration.workspaceGid}/users/kofi@example.org`,\n  {\n    query: { opt_fields: 'name,email' },\n  }\n);"
+    },
+    "Find Teams in Workspace": {
+      "description": "List the teams in the configured workspace, e.g. to pick the team a new project belongs to.",
+      "code": "// List the teams in the configured workspace.\nrequest(`/workspaces/${$.configuration.workspaceGid}/teams`, {\n  query: { opt_fields: 'name', limit: 50 },\n});"
+    },
+    "Find Tag by Name": {
+      "description": "List the workspace's tags and keep the one with a given name, to tag tasks with it.",
+      "code": "// List the workspace's tags, then keep the one named 'urgent'.\nrequest(`/workspaces/${$.configuration.workspaceGid}/tags`, {\n  query: { opt_fields: 'name', limit: 100 },\n});\n\nfn(state => {\n  state.data = state.data.find(tag => tag.name === 'urgent');\n  return state;\n});"
+    },
+    "Check Job Status": {
+      "description": "Poll the job returned by a duplicate or template request until it has succeeded, and read the new task's gid.",
+      "code": "// Duplicating a task or instantiating a template returns a job; poll it by gid.\nrequest('/jobs/job_seed01');\n\nfn(state => {\n  const { status, new_task } = state.data;\n  // status is not_started | in_progress | succeeded | failed\n  state.data = { status, newTaskGid: new_task?.gid };\n  return state;\n});"
     }
   }
 }

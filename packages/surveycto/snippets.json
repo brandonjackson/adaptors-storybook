@@ -6,7 +6,7 @@
     },
     "Bulk Upload Dataset Records": {
       "description": "Uploads many rows to a dataset as CSV, merging on a key field.",
-      "code": "// Dataset and user endpoints exist only in SurveyCTO's v2 API; the adaptor\n// defaults to v1, so switch this job to v2 first (or set apiVersion: 'v2'\n// on the credential).\nfn(state => ({ ...state, configuration: { ...state.configuration, apiVersion: 'v2' } }));\n\n// Upload many rows to a dataset in one call (sent as CSV).\nuploadCsvRecords(\n  // 1) The dataset id.\n  'health_facilities',\n  // 2) Rows to upload, e.g. a facility list pulled from DHIS2.\n  $.data.facilities.map(f => ({\n    id: f.code,\n    name: f.name,\n    district: f.district,\n  })),\n  // 3) Upload options: 'merge' keeps existing rows and updates by key.\n  { uploadMode: 'merge', joiningField: 'id' }\n);"
+      "code": "// Dataset and user endpoints exist only in SurveyCTO's v2 API; the adaptor\n// defaults to v1, so switch this job to v2 first (or set apiVersion: 'v2'\n// on the credential).\nfn(state => ({ ...state, configuration: { ...state.configuration, apiVersion: 'v2' } }));\n\n// Upload many rows to a dataset in one call (sent as one CSV file).\nuploadCsvRecords(\n  // 1) The dataset id.\n  'demographics',\n  // 2) Rows to upload: an array of flat objects, one per record. In a real\n  //    job, map them from an upstream step, e.g. $.data.patients.map(...).\n  [\n    { id: 'P003', name: 'Wanjiru', age: '30', village: 'Eldoret' },\n    { id: 'P004', name: 'Achieng', age: '52', village: 'Kisumu' },\n  ],\n  // 3) Upload options. uploadMode is 'append' (default), 'clear' (replace\n  //    every row) or 'merge' (update rows matching joiningField, add the rest).\n  { uploadMode: 'merge', joiningField: 'id' }\n);"
     },
     "Upsert Dataset": {
       "description": "Creates a server dataset, or updates its settings if it already exists.",
@@ -28,7 +28,7 @@
     },
     "List Dataset Records": {
       "description": "Lists records in a server dataset, following pagination.",
-      "code": "// Dataset and user endpoints exist only in SurveyCTO's v2 API; the adaptor\n// defaults to v1, so switch this job to v2 first (or set apiVersion: 'v2'\n// on the credential).\nfn(state => ({ ...state, configuration: { ...state.configuration, apiVersion: 'v2' } }));\n\n// List the records in a dataset.\nlist(`datasets/${$.data.datasetId}/records`, {\n  limit: 1000, // page size, max 1000\n});"
+      "code": "// Dataset and user endpoints exist only in SurveyCTO's v2 API; the adaptor\n// defaults to v1, so switch this job to v2 first (or set apiVersion: 'v2'\n// on the credential).\nfn(state => ({ ...state, configuration: { ...state.configuration, apiVersion: 'v2' } }));\n\n// List the records in a dataset. Each one is { recordId, values, modifiedAt }.\nlist('datasets/demographics/records', {\n  limit: 1000, // most records to fetch in total\n  pageSize: 500, // records per request, max 1000\n});"
     },
     "List Datasets": {
       "description": "Lists the server datasets on the SurveyCTO server.",
@@ -37,6 +37,22 @@
     "List Users": {
       "description": "Lists the users on the SurveyCTO server, e.g. to audit enumerator accounts.",
       "code": "// Dataset and user endpoints exist only in SurveyCTO's v2 API; the adaptor\n// defaults to v1, so switch this job to v2 first (or set apiVersion: 'v2'\n// on the credential).\nfn(state => ({ ...state, configuration: { ...state.configuration, apiVersion: 'v2' } }));\n\n// List server users (v2 API).\nlist('users', { limit: 100 });"
+    },
+    "Get Dataset Record": {
+      "description": "Fetches one record from a server dataset by its id, e.g. to check a case before updating it.",
+      "code": "// Dataset and user endpoints exist only in SurveyCTO's v2 API; the adaptor\n// defaults to v1, so switch this job to v2 first (or set apiVersion: 'v2'\n// on the credential).\nfn(state => ({ ...state, configuration: { ...state.configuration, apiVersion: 'v2' } }));\n\n// Get one record from a dataset. The id goes in the recordId query\n// parameter, so ids with special characters are safe.\nhttp.get('datasets/demographics/record', {\n  query: { recordId: 'P001' },\n});"
+    },
+    "List Form IDs": {
+      "description": "Lists the ids of the forms deployed on the server, e.g. to loop over every form and fetch its submissions.",
+      "code": "// Dataset and user endpoints exist only in SurveyCTO's v2 API; the adaptor\n// defaults to v1, so switch this job to v2 first (or set apiVersion: 'v2'\n// on the credential).\nfn(state => ({ ...state, configuration: { ...state.configuration, apiVersion: 'v2' } }));\n\n// List the ids of the forms this user can access.\nhttp.get('forms/ids');"
+    },
+    "List Groups": {
+      "description": "Lists the groups (folders) that forms and datasets are filed under on the server.",
+      "code": "// Dataset and user endpoints exist only in SurveyCTO's v2 API; the adaptor\n// defaults to v1, so switch this job to v2 first (or set apiVersion: 'v2'\n// on the credential).\nfn(state => ({ ...state, configuration: { ...state.configuration, apiVersion: 'v2' } }));\n\n// List the server's groups. A group's id is the parentGroupId you pass in\n// locationContext when creating a dataset.\nhttp.get('groups', {\n  query: { limit: 100 },\n});"
+    },
+    "List Team IDs": {
+      "description": "Lists the ids of the teams on the server, e.g. to fetch each team's forms in turn.",
+      "code": "// Dataset and user endpoints exist only in SurveyCTO's v2 API; the adaptor\n// defaults to v1, so switch this job to v2 first (or set apiVersion: 'v2'\n// on the credential).\nfn(state => ({ ...state, configuration: { ...state.configuration, apiVersion: 'v2' } }));\n\n// List team ids. Pass one as ?teamId= to forms/ids to see that team's forms.\nhttp.get('teams/ids');"
     }
   }
 }

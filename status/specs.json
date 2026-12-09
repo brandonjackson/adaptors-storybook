@@ -1,7 +1,7 @@
 {
   "$comment": "Synced from openfn-api-specs by `node tools/sync-coverage.mjs`; do not edit by hand.",
-  "source": "https://raw.githubusercontent.com/brandonjackson/openfn-api-specs/main/specs/adaptors/manifest.json",
-  "dataUpdatedAt": "2026-12-08",
+  "source": "openfn-api-specs (local clone)",
+  "dataUpdatedAt": "2026-12-09",
   "adaptors": {
     "arcgis": {
       "hasOpenapi": true,
@@ -141,10 +141,10 @@
       "coverage": "full",
       "completeness": "complete",
       "completenessReason": null,
-      "operations": 394,
-      "resourceGroups": 15,
-      "capturedAt": "2026-11-21",
-      "lastCheckedAt": "2026-11-21"
+      "operations": 447,
+      "resourceGroups": 16,
+      "capturedAt": "2026-12-09",
+      "lastCheckedAt": "2026-12-09"
     },
     "collections": {
       "hasOpenapi": true,
@@ -207,9 +207,9 @@
       "completeness": "complete",
       "completenessReason": null,
       "operations": 2609,
-      "resourceGroups": 186,
-      "capturedAt": "2026-11-23",
-      "lastCheckedAt": "2026-12-04"
+      "resourceGroups": 187,
+      "capturedAt": "2026-12-09",
+      "lastCheckedAt": "2026-12-09"
     },
     "divoc": {
       "hasOpenapi": true,
@@ -638,7 +638,7 @@
       "operations": 411,
       "resourceGroups": 60,
       "capturedAt": "2026-11-20",
-      "lastCheckedAt": "2026-11-23"
+      "lastCheckedAt": "2026-12-09"
     },
     "maximo": {
       "hasOpenapi": true,
@@ -677,7 +677,7 @@
       "operations": 9,
       "resourceGroups": 4,
       "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-09"
     },
     "minio": {
       "hasOpenapi": true,
@@ -820,7 +820,7 @@
       "operations": 56,
       "resourceGroups": 20,
       "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-09"
     },
     "mysql": {
       "hasOpenapi": true,
@@ -1235,8 +1235,8 @@
       "completenessReason": null,
       "operations": 53,
       "resourceGroups": 10,
-      "capturedAt": "2026-11-21",
-      "lastCheckedAt": "2026-11-21"
+      "capturedAt": "2026-12-09",
+      "lastCheckedAt": "2026-12-09"
     },
     "telerivet": {
       "hasOpenapi": true,

@@ -10,11 +10,11 @@
     },
     "Get Concept By ID": {
       "description": "Fetches a single concept from a source by its concept ID.",
-      "code": "// Fetch one concept (names, datatype, class) from a source.\nget(\n  // 1) orgs/{org}/sources/{source}/concepts/{concept}/\n  `orgs/CIEL/sources/CIEL/concepts/${$.data.conceptId}/`,\n  // 2) Query parameters.\n  { verbose: true }\n);"
+      "code": "// Fetch one concept (names, datatype, class) from a source.\nget(\n  // 1) orgs/{org}/sources/{source}/concepts/{concept}/\n  //    CIEL 116128 is Malaria; in a workflow the id usually comes from $.data.\n  'orgs/CIEL/sources/CIEL/concepts/116128/',\n  // 2) Query parameters.\n  { verbose: true }\n);"
     },
     "Get Mappings For Concept": {
       "description": "Lists the mappings (e.g. to ICD-10 or SNOMED) for one concept in a source.",
-      "code": "// List the mappings that start from one concept, e.g. CIEL -> ICD-10.\nget(\n  `orgs/CIEL/sources/CIEL/concepts/${$.data.conceptId}/mappings/`,\n  {\n    limit: 100,\n    includeRetired: false,\n  }\n);"
+      "code": "// List the mappings that start from one concept, e.g. CIEL -> ICD-10.\nget(\n  // CIEL 116128 (Malaria), an example id; usually from $.data.\n  'orgs/CIEL/sources/CIEL/concepts/116128/mappings/',\n  {\n    limit: 100,\n    includeRetired: false,\n  }\n);"
     },
     "Get Concepts Updated Since": {
       "description": "Fetches concepts changed since a date, for incremental sync of a terminology into a local system.",
@@ -35,6 +35,30 @@
     "List Organization Sources": {
       "description": "Lists all sources owned by an OCL organization.",
       "code": "// List the sources (terminologies) an organization publishes.\nget(\n  `orgs/${$.data.orgId}/sources/`,\n  { limit: 50 }\n);"
+    },
+    "Search Concepts Across OCL": {
+      "description": "Searches concepts across every public source and collection on the OCL server, e.g. to find which terminologies define a term.",
+      "code": "// Search all repositories on the server for a concept by keyword.\nget(\n  // 1) The global concepts endpoint (not scoped to one owner or source).\n  'concepts/',\n  // 2) Query parameters.\n  {\n    q: 'malaria', // free-text search over ids and names\n    limit: 25,\n    verbose: true,\n  }\n);"
+    },
+    "Find Mappings To A Code": {
+      "description": "Searches mappings across all repositories for a target code, e.g. every concept mapped to an ICD-10 code.",
+      "code": "// Find every mapping that points at a given code, across all sources.\nget('mappings/', {\n  q: 'B54', // the target code, e.g. ICD-10 B54 (malaria, unspecified)\n  limit: 50,\n});"
+    },
+    "Search Public Sources": {
+      "description": "Searches the public sources (terminologies and dictionaries) published on the OCL server.",
+      "code": "// Discover terminologies on the server, e.g. ICD or SNOMED sources.\nget('sources/', {\n  q: 'ICD',\n  limit: 25,\n});"
+    },
+    "Search Public Collections": {
+      "description": "Searches the public collections (curated value sets and subsets) on the OCL server.",
+      "code": "// Find curated collections, e.g. a malaria value set someone has published.\nget('collections/', {\n  q: 'malaria',\n  limit: 25,\n});"
+    },
+    "Search Repositories": {
+      "description": "Searches sources and collections together, for one list of every repository matching a keyword.",
+      "code": "// Search sources and collections in one call.\nget('repos/', {\n  q: 'HIV',\n  limit: 25,\n});"
+    },
+    "Get User Profile": {
+      "description": "Fetches an OCL user account, e.g. to check who owns a repository or which organizations they belong to.",
+      "code": "// Fetch a user's profile (name, company, organizations link).\n// An example username; usually from $.data.\nget('users/demo-user/');"
     }
   }
 }

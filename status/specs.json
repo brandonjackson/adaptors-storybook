@@ -1,7 +1,7 @@
 {
   "$comment": "Synced from openfn-api-specs by `node tools/sync-coverage.mjs`; do not edit by hand.",
-  "source": "openfn-api-specs (local clone)",
-  "dataUpdatedAt": "2026-12-09",
+  "source": "https://raw.githubusercontent.com/brandonjackson/openfn-api-specs/main/specs/adaptors/manifest.json",
+  "dataUpdatedAt": "2026-12-10",
   "adaptors": {
     "arcgis": {
       "hasOpenapi": true,
@@ -26,8 +26,8 @@
       "completenessReason": null,
       "operations": 306,
       "resourceGroups": 58,
-      "capturedAt": "2026-12-08",
-      "lastCheckedAt": "2026-12-08"
+      "capturedAt": "2026-12-10",
+      "lastCheckedAt": "2026-12-10"
     },
     "aws-s3": {
       "hasOpenapi": true,
@@ -78,8 +78,8 @@
       "completenessReason": null,
       "operations": 49,
       "resourceGroups": 8,
-      "capturedAt": "2026-12-08",
-      "lastCheckedAt": "2026-12-08"
+      "capturedAt": "2026-12-10",
+      "lastCheckedAt": "2026-12-10"
     },
     "browserless": {
       "hasOpenapi": true,
@@ -91,8 +91,8 @@
       "completenessReason": null,
       "operations": 110,
       "resourceGroups": 18,
-      "capturedAt": "2026-12-08",
-      "lastCheckedAt": "2026-12-08"
+      "capturedAt": "2026-12-10",
+      "lastCheckedAt": "2026-12-10"
     },
     "cartodb": {
       "hasOpenapi": true,
@@ -117,8 +117,8 @@
       "completenessReason": null,
       "operations": 421,
       "resourceGroups": 47,
-      "capturedAt": "2026-12-08",
-      "lastCheckedAt": "2026-12-08"
+      "capturedAt": "2026-12-10",
+      "lastCheckedAt": "2026-12-10"
     },
     "cht": {
       "hasOpenapi": true,
@@ -141,10 +141,10 @@
       "coverage": "full",
       "completeness": "complete",
       "completenessReason": null,
-      "operations": 447,
+      "operations": 465,
       "resourceGroups": 16,
-      "capturedAt": "2026-12-09",
-      "lastCheckedAt": "2026-12-09"
+      "capturedAt": "2026-12-10",
+      "lastCheckedAt": "2026-12-10"
     },
     "collections": {
       "hasOpenapi": true,
@@ -377,8 +377,8 @@
       "completenessReason": null,
       "operations": 92,
       "resourceGroups": 23,
-      "capturedAt": "2026-12-08",
-      "lastCheckedAt": "2026-12-08"
+      "capturedAt": "2026-12-10",
+      "lastCheckedAt": "2026-12-10"
     },
     "ghana-bdr": {
       "hasOpenapi": true,
@@ -416,8 +416,8 @@
       "completenessReason": null,
       "operations": 91,
       "resourceGroups": 15,
-      "capturedAt": "2026-12-08",
-      "lastCheckedAt": "2026-12-08"
+      "capturedAt": "2026-12-10",
+      "lastCheckedAt": "2026-12-10"
     },
     "godata": {
       "hasOpenapi": true,
@@ -442,8 +442,8 @@
       "completenessReason": null,
       "operations": 68,
       "resourceGroups": 14,
-      "capturedAt": "2026-12-08",
-      "lastCheckedAt": "2026-12-08"
+      "capturedAt": "2026-12-10",
+      "lastCheckedAt": "2026-12-10"
     },
     "googlehealthcare": {
       "hasOpenapi": true,
@@ -455,8 +455,8 @@
       "completenessReason": null,
       "operations": 154,
       "resourceGroups": 24,
-      "capturedAt": "2026-12-08",
-      "lastCheckedAt": "2026-12-08"
+      "capturedAt": "2026-12-10",
+      "lastCheckedAt": "2026-12-10"
     },
     "googlesheets": {
       "hasOpenapi": true,
@@ -468,8 +468,8 @@
       "completenessReason": null,
       "operations": 17,
       "resourceGroups": 4,
-      "capturedAt": "2026-12-08",
-      "lastCheckedAt": "2026-12-08"
+      "capturedAt": "2026-12-10",
+      "lastCheckedAt": "2026-12-10"
     },
     "hive": {
       "hasOpenapi": true,
@@ -778,10 +778,10 @@
       "coverage": "subset",
       "completeness": "complete",
       "completenessReason": null,
-      "operations": 2677,
-      "resourceGroups": 194,
-      "capturedAt": "2026-11-21",
-      "lastCheckedAt": "2026-11-21"
+      "operations": 2697,
+      "resourceGroups": 196,
+      "capturedAt": "2026-12-10",
+      "lastCheckedAt": "2026-12-10"
     },
     "mssql": {
       "hasOpenapi": true,
@@ -856,10 +856,10 @@
       "coverage": "full",
       "completeness": "complete",
       "completenessReason": null,
-      "operations": 1522,
+      "operations": 1525,
       "resourceGroups": 25,
-      "capturedAt": "2026-12-08",
-      "lastCheckedAt": "2026-12-08"
+      "capturedAt": "2026-12-10",
+      "lastCheckedAt": "2026-12-10"
     },
     "odk": {
       "hasOpenapi": true,

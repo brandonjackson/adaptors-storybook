@@ -1,10 +1,10 @@
 {
   "$comment": "Synced from openfn-mocker by `node tools/sync-coverage.mjs`; do not edit by hand.",
-  "source": "openfn-mocker (local clone)",
+  "source": "https://raw.githubusercontent.com/brandonjackson/openfn-mocker/main/coverage.json",
   "totals": {
     "systems": 65,
-    "specOperations": 18503,
-    "exercised": 658,
+    "specOperations": 18544,
+    "exercised": 670,
     "percent": 3.6
   },
   "adaptors": {
@@ -85,7 +85,7 @@
     },
     "claude": {
       "system": "claude",
-      "specOperations": 447,
+      "specOperations": 465,
       "exercised": 1,
       "percent": 0.2,
       "routes": 1,
@@ -520,7 +520,7 @@
     },
     "msgraph": {
       "system": "msgraph",
-      "specOperations": 2677,
+      "specOperations": 2697,
       "exercised": 7,
       "percent": 0.3,
       "routes": 10,
@@ -565,13 +565,13 @@
     },
     "ocl": {
       "system": "ocl",
-      "specOperations": 1522,
-      "exercised": 7,
-      "percent": 0.5,
-      "routes": 7,
-      "verified": 7,
+      "specOperations": 1525,
+      "exercised": 19,
+      "percent": 1.2,
+      "routes": 19,
+      "verified": 19,
       "counts": {
-        "conforming": 7,
+        "conforming": 19,
         "deviating": 0,
         "unchecked": 0,
         "failing": 0,

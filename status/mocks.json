@@ -2,17 +2,17 @@
   "$comment": "Synced from openfn-mocker by `node tools/sync-coverage.mjs`; do not edit by hand.",
   "source": "https://raw.githubusercontent.com/brandonjackson/openfn-mocker/main/coverage.json",
   "totals": {
-    "systems": 65,
-    "specOperations": 18544,
-    "exercised": 670,
+    "systems": 66,
+    "specOperations": 18729,
+    "exercised": 671,
     "percent": 3.6
   },
   "adaptors": {
     "asana": {
       "system": "asana",
-      "specOperations": 306,
+      "specOperations": 311,
       "exercised": 32,
-      "percent": 10.5,
+      "percent": 10.3,
       "routes": 32,
       "verified": 32,
       "counts": {
@@ -905,6 +905,21 @@
         "deviating": 0,
         "unchecked": 0,
         "failing": 1,
+        "unexercised": 0
+      }
+    },
+    "telerivet": {
+      "system": "telerivet",
+      "specOperations": 180,
+      "exercised": 1,
+      "percent": 0.6,
+      "routes": 1,
+      "verified": 1,
+      "counts": {
+        "conforming": 1,
+        "deviating": 0,
+        "unchecked": 0,
+        "failing": 0,
         "unexercised": 0
       }
     },

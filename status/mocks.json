@@ -2,10 +2,10 @@
   "$comment": "Synced from openfn-mocker by `node tools/sync-coverage.mjs`; do not edit by hand.",
   "source": "https://raw.githubusercontent.com/brandonjackson/openfn-mocker/main/coverage.json",
   "totals": {
-    "systems": 66,
-    "specOperations": 18729,
-    "exercised": 671,
-    "percent": 3.6
+    "systems": 67,
+    "specOperations": 19160,
+    "exercised": 673,
+    "percent": 3.5
   },
   "adaptors": {
     "asana": {
@@ -68,6 +68,21 @@
         "unexercised": 1
       }
     },
+    "chatgpt": {
+      "system": "chatgpt",
+      "specOperations": 425,
+      "exercised": 2,
+      "percent": 0.5,
+      "routes": 2,
+      "verified": 2,
+      "counts": {
+        "conforming": 2,
+        "deviating": 0,
+        "unchecked": 0,
+        "failing": 0,
+        "unexercised": 0
+      }
+    },
     "cht": {
       "system": "cht",
       "specOperations": 86,
@@ -85,7 +100,7 @@
     },
     "claude": {
       "system": "claude",
-      "specOperations": 465,
+      "specOperations": 471,
       "exercised": 1,
       "percent": 0.2,
       "routes": 1,

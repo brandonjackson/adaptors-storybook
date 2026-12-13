@@ -1,11 +1,11 @@
 {
   "$comment": "Synced from openfn-mocker by `node tools/sync-coverage.mjs`; do not edit by hand.",
-  "source": "https://raw.githubusercontent.com/brandonjackson/openfn-mocker/main/coverage.json",
+  "source": "openfn-mocker (local clone)",
   "totals": {
     "systems": 67,
-    "specOperations": 19160,
-    "exercised": 673,
-    "percent": 3.5
+    "specOperations": 19185,
+    "exercised": 683,
+    "percent": 3.6
   },
   "adaptors": {
     "asana": {
@@ -55,9 +55,9 @@
     },
     "beyonic": {
       "system": "beyonic",
-      "specOperations": 27,
+      "specOperations": 29,
       "exercised": 4,
-      "percent": 14.8,
+      "percent": 13.8,
       "routes": 5,
       "verified": 4,
       "counts": {
@@ -715,17 +715,17 @@
     },
     "openlmis": {
       "system": "openlmis",
-      "specOperations": 461,
-      "exercised": 5,
-      "percent": 1.1,
-      "routes": 15,
-      "verified": 5,
+      "specOperations": 484,
+      "exercised": 15,
+      "percent": 3.1,
+      "routes": 19,
+      "verified": 15,
       "counts": {
-        "conforming": 5,
+        "conforming": 15,
         "deviating": 0,
         "unchecked": 0,
         "failing": 0,
-        "unexercised": 10
+        "unexercised": 4
       }
     },
     "openmrs": {

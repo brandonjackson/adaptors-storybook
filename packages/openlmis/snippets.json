@@ -19,6 +19,10 @@
     "Create Facility": {
       "description": "Registers a new health facility in reference data.",
       "code": "// Create a new facility.\npost('/facilities', {\n  code: $.data.facilityCode, // e.g. 'HC-0421'\n  name: $.data.facilityName, // e.g. 'Lilongwe District Health Centre'\n  // Geographic zone and facility type reference existing records by id.\n  geographicZone: { id: $.data.geographicZoneId },\n  type: { id: $.data.facilityTypeId },\n  active: true,\n  enabled: true,\n  goLiveDate: '2026-11-01',\n});"
+    },
+    "Create Manufacturer": {
+      "description": "Registers a product manufacturer in reference data.",
+      "code": "// Register a manufacturer so trade items can reference it.\npost('/manufacturers', {\n  code: $.data.manufacturerCode, // e.g. 'CIPLA'\n  name: $.data.manufacturerName, // e.g. 'Cipla Ltd'\n  // ISO 3166-1 alpha-2 country code.\n  countryCode: $.data.countryCode, // e.g. 'IN'\n  active: true,\n});"
     }
   },
   "SEARCH": {
@@ -49,6 +53,14 @@
     "List Proofs Of Delivery": {
       "description": "Lists proofs of delivery for a given order.",
       "code": "// Get proofs of delivery recorded against an order.\nget('/proofsOfDelivery', {\n  query: {\n    orderId: $.data.orderId,\n  },\n});"
+    },
+    "List Manufacturers": {
+      "description": "Lists product manufacturers, optionally filtered by name, code or country.",
+      "code": "// Find active manufacturers in one country.\nget('/manufacturers', {\n  query: {\n    countryCode: 'IN', // ISO 3166-1 alpha-2\n    active: true,\n    page: 0,\n    size: 50,\n  },\n});"
+    },
+    "List Programs": {
+      "description": "Lists the programs (e.g. EPI, essential medicines) configured in reference data.",
+      "code": "// List every program; use the ids to filter requisitions, orders and stock.\nget('/programs');"
     }
   }
 }

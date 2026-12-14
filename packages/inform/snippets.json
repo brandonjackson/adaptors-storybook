@@ -10,7 +10,7 @@
     },
     "Get Single Submission": {
       "description": "Fetches one submission by id, e.g. when a webhook passes a submission id.",
-      "code": "// Get one submission by form id and submission id.\ngetSubmission(\n  // 1) Form id.\n  $.data.formId,\n  // 2) Submission id.\n  $.data.submissionId\n);"
+      "code": "// Get one submission by form id and submission id.\n// Example ids; in a workflow these usually come from $.data (e.g. a webhook payload).\ngetSubmission(\n  // 1) Form id.\n  '6225',\n  // 2) Submission id.\n  '7783155'\n);"
     },
     "List Forms": {
       "description": "Lists the forms available to the account, with paging.",
@@ -18,15 +18,19 @@
     },
     "Get Form Structure": {
       "description": "Fetches a form's XLSForm structure, e.g. to build a field mapping to another system.",
-      "code": "// Get a form's structure (questions and choices) rather than its metadata.\ngetForm($.data.formId, {\n  structureOnly: true,\n});"
+      "code": "// Get a form's structure (questions and choices) rather than its metadata.\n// '6225' is an example form id.\ngetForm('6225', {\n  structureOnly: true,\n});"
     },
     "Get Attachment Metadata": {
       "description": "Reads metadata (file name, type) for a photo or file attached to a submission.",
-      "code": "// Get metadata for one attachment.\ngetAttachmentMetadata($.data.attachmentId);"
+      "code": "// Get metadata for one attachment.\n// '621985' is an example attachment id (a submission lists its own in _attachments).\ngetAttachmentMetadata('621985');"
     },
     "Download Attachment As Base64": {
       "description": "Downloads a submission's photo or file as base64, e.g. to forward it to a case management system.",
-      "code": "// Download an attachment as a base64 string.\ndownloadAttachment(\n  // 1) Attachment id.\n  $.data.attachmentId,\n  // 2) Options: the attachment's filename and output format.\n  {\n    filename: $.data.attachmentFilename, // e.g. 'project/attachments/photo_1.jpg'\n    parseAs: 'base64',\n  }\n);"
+      "code": "// Download an attachment as a base64 string.\ndownloadAttachment(\n  // 1) Attachment id (an example; a submission lists its own in _attachments).\n  '621985',\n  // 2) Options: the attachment's filename and output format.\n  {\n    filename: 'photo.jpg', // as in the attachment's metadata\n    parseAs: 'base64',\n  }\n);"
+    },
+    "Count Submissions By Field": {
+      "description": "Counts a form's submissions grouped by one of its questions, e.g. submissions per district for a monitoring dashboard.",
+      "code": "// Count a form's submissions, grouped by the answer to one question.\n// Paths are relative to <baseUrl>/api/<apiVersion>/. '6225' is an example form id.\nhttp.get('stats/submissions/6225', {\n  query: {\n    group: 'district', // the question (field) to group by\n    name: 'district', // the key each group's value is returned under\n  },\n});"
     }
   }
 }

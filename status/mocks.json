@@ -1,11 +1,11 @@
 {
   "$comment": "Synced from openfn-mocker by `node tools/sync-coverage.mjs`; do not edit by hand.",
-  "source": "openfn-mocker (local clone)",
+  "source": "https://raw.githubusercontent.com/brandonjackson/openfn-mocker/main/coverage.json",
   "totals": {
     "systems": 67,
-    "specOperations": 19185,
-    "exercised": 683,
-    "percent": 3.6
+    "specOperations": 20932,
+    "exercised": 708,
+    "percent": 3.4
   },
   "adaptors": {
     "asana": {
@@ -130,9 +130,9 @@
     },
     "commcare": {
       "system": "commcare",
-      "specOperations": 199,
+      "specOperations": 267,
       "exercised": 33,
-      "percent": 16.6,
+      "percent": 12.4,
       "routes": 27,
       "verified": 27,
       "counts": {
@@ -400,17 +400,17 @@
     },
     "inform": {
       "system": "inform",
-      "specOperations": 194,
-      "exercised": 7,
-      "percent": 3.6,
-      "routes": 8,
-      "verified": 7,
+      "specOperations": 245,
+      "exercised": 13,
+      "percent": 5.3,
+      "routes": 14,
+      "verified": 13,
       "counts": {
-        "conforming": 7,
+        "conforming": 13,
         "deviating": 0,
-        "unchecked": 0,
+        "unchecked": 1,
         "failing": 0,
-        "unexercised": 1
+        "unexercised": 0
       }
     },
     "kobotoolbox": {
@@ -625,13 +625,13 @@
     },
     "openboxes": {
       "system": "openboxes",
-      "specOperations": 295,
-      "exercised": 18,
-      "percent": 6.1,
-      "routes": 18,
-      "verified": 18,
+      "specOperations": 310,
+      "exercised": 21,
+      "percent": 6.8,
+      "routes": 21,
+      "verified": 21,
       "counts": {
-        "conforming": 18,
+        "conforming": 21,
         "deviating": 0,
         "unchecked": 0,
         "failing": 0,
@@ -655,7 +655,7 @@
     },
     "openelis": {
       "system": "openelis",
-      "specOperations": 1426,
+      "specOperations": 1440,
       "exercised": 13,
       "percent": 0.9,
       "routes": 26,
@@ -700,17 +700,17 @@
     },
     "openimis": {
       "system": "openimis",
-      "specOperations": 136,
-      "exercised": 5,
-      "percent": 3.7,
-      "routes": 9,
-      "verified": 3,
+      "specOperations": 137,
+      "exercised": 17,
+      "percent": 12.4,
+      "routes": 7,
+      "verified": 7,
       "counts": {
-        "conforming": 3,
+        "conforming": 7,
         "deviating": 0,
         "unchecked": 0,
         "failing": 0,
-        "unexercised": 6
+        "unexercised": 0
       }
     },
     "openlmis": {
@@ -805,13 +805,13 @@
     },
     "rapidpro": {
       "system": "rapidpro",
-      "specOperations": 49,
-      "exercised": 18,
-      "percent": 36.7,
-      "routes": 18,
-      "verified": 18,
+      "specOperations": 50,
+      "exercised": 22,
+      "percent": 44,
+      "routes": 22,
+      "verified": 22,
       "counts": {
-        "conforming": 18,
+        "conforming": 22,
         "deviating": 0,
         "unchecked": 0,
         "failing": 0,
@@ -835,9 +835,9 @@
     },
     "salesforce": {
       "system": "salesforce",
-      "specOperations": 337,
+      "specOperations": 1929,
       "exercised": 19,
-      "percent": 5.6,
+      "percent": 1,
       "routes": 19,
       "verified": 19,
       "counts": {
@@ -955,9 +955,9 @@
     },
     "vtiger": {
       "system": "vtiger",
-      "specOperations": 35,
+      "specOperations": 40,
       "exercised": 9,
-      "percent": 25.7,
+      "percent": 22.5,
       "routes": 2,
       "verified": 2,
       "counts": {

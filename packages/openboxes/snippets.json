@@ -6,7 +6,7 @@
     },
     "Update Product": {
       "description": "Updates fields on an existing product.",
-      "code": "// Update a product (OpenBoxes uses POST for updates).\nrequest('POST', `products/${$.data.productId}`, {\n  body: {\n    name: $.data.productName,\n    description: $.data.description,\n    active: true,\n  },\n});"
+      "code": "// Update a product (OpenBoxes uses POST for updates).\n// The product's id (an example; usually from $.data).\nrequest('POST', 'products/70726f642d6163740000000000000000', {\n  body: {\n    name: $.data.productName,\n    description: $.data.description,\n    active: true,\n  },\n});"
     },
     "Create Stock Movement": {
       "description": "Creates an outbound stock movement (requisition) between two locations.",
@@ -44,11 +44,19 @@
     },
     "Get Stock Movement Items": {
       "description": "Fetches the line items of a stock movement.",
-      "code": "// Get the line items of a stock movement.\nrequest('GET', `stockMovements/${$.data.stockMovementId}/stockMovementItems`);"
+      "code": "// Get the line items of a stock movement.\n// The stock movement's id (an example; usually from $.data).\nrequest('GET', 'stockMovements/736d2d30303031000000000000000000/stockMovementItems');"
     },
     "List Locations": {
       "description": "Lists locations, optionally filtered by location type.",
       "code": "// List all depot locations.\nget('locations', {\n  query: { locationTypeCode: 'DEPOT', max: 100 },\n});"
+    },
+    "Get Shipment Receipts": {
+      "description": "Lists the receipts recorded against a shipment, with the quantities received per item, e.g. to confirm a delivery arrived at a facility.",
+      "code": "// List the receipts of a shipment (Receiving v2).\n// The shipment id is the stock movement's associations.shipment.id (an example here).\nrequest('GET', 'receipts/v2/shipment/7368702d303030310000000000000000');"
+    },
+    "Get User Roles": {
+      "description": "Fetches a user's global roles and their roles at each location, e.g. to audit who can manage a depot.",
+      "code": "// Get a user's global roles and location roles.\n// '1' is an example user id. Add query: { facilityId } to keep one location's roles.\nrequest('GET', 'users/1/roles');"
     }
   }
 }

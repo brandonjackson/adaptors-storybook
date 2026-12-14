@@ -10,7 +10,7 @@
     },
     "Get Insuree By ID": {
       "description": "Fetches a single insuree record by its openIMIS UUID.",
-      "code": "// Fetch a single insuree by UUID.\ngetFHIR(`Patient/${$.data.insureeUuid}/`);"
+      "code": "// Fetch a single insuree by id.\n// 'insuree-0001' is an example; openIMIS ids are usually UUIDs, e.g. from $.data.\ngetFHIR('Patient/insuree-0001/');"
     },
     "Find Claims For Insuree": {
       "description": "Lists the claims submitted for a given insuree.",
@@ -39,6 +39,18 @@
     "List Policy Holders": {
       "description": "Lists policy holders (FHIR Organization), e.g. employers enrolling staff in a contributory scheme.",
       "code": "// List policy holders (Organization resources).\ngetFHIR('Organization/', {\n  resourceType: 'ph', // policy holders\n  _count: 100,\n});"
+    },
+    "List Policies": {
+      "description": "Lists policies (FHIR Contract), e.g. to reconcile enrolments and renewals with a beneficiary registry.",
+      "code": "// List policies (Contract resources).\ngetFHIR('Contract/', {\n  _count: 100,\n});"
+    },
+    "List Claim Administrators": {
+      "description": "Lists claim administrators (FHIR Practitioner), e.g. to match an EMR user to the claim admin submitting claims.",
+      "code": "// List claim administrators (Practitioner resources).\ngetFHIR('Practitioner/', {\n  _count: 100,\n});"
+    },
+    "List Locations": {
+      "description": "Lists the administrative locations (regions, districts, wards, villages) as FHIR Location, e.g. to map facility catchments.",
+      "code": "// List administrative locations (Location resources).\ngetFHIR('Location/', {\n  _count: 100,\n});"
     }
   }
 }

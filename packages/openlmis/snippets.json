@@ -2,7 +2,7 @@
   "CREATE": {
     "Record Stock Event": {
       "description": "Records a stock receipt, issue or adjustment at a facility using product and facility codes.",
-      "code": "// Record a stock movement (receipt, issue or adjustment) using codes, not UUIDs.\npost('/public/stockEvents', {\n  // Facility code where the movement happened.\n  facility: $.data.facilityCode,\n  // Program code, e.g. the EPI or family planning program.\n  program: $.data.programCode,\n  documentNumber: $.data.waybillNumber,\n  signature: 'Store Manager',\n  items: [\n    {\n      // Orderable (product) code.\n      orderable: $.data.productCode,\n      lot: $.data.lotCode,\n      // Quantity moved; must not be negative.\n      quantity: $.data.quantity,\n      // Stock movement reason code.\n      reason: $.data.reasonCode,\n      occurredDate: $.data.receivedDate, // e.g. '2026-10-15'\n    },\n  ],\n});"
+      "code": "// Record a stock movement (receipt, issue or adjustment) using codes, not UUIDs.\n// The codes below are examples; in a workflow they usually come from $.data.\npost('/public/stockEvents', {\n  // Facility code where the movement happened.\n  facility: 'FAC002',\n  // Program code, e.g. the EPI or essential medicines program.\n  program: 'PRG001',\n  documentNumber: 'WB-2026-0312', // waybill or delivery note number\n  signature: 'Store Manager',\n  items: [\n    {\n      // Orderable (product) code.\n      orderable: 'C100',\n      // Quantity moved; a whole number, never negative.\n      quantity: 240,\n      occurredDate: '2026-10-15',\n      // Add `lot` (lot code) and `reason` (stock movement reason) where the\n      // product is lot-managed or the movement is an adjustment.\n    },\n  ],\n});"
     },
     "Initiate Requisition": {
       "description": "Starts a new requisition for a facility and program in the suggested period.",
@@ -10,25 +10,33 @@
     },
     "Submit Requisition": {
       "description": "Submits a previously initiated requisition for approval.",
-      "code": "// Submit an initiated requisition for approval.\npost(\n  // 1) Requisition UUID in the path.\n  `/requisitions/${$.data.requisitionId}/submit`,\n  // 2) No body needed.\n  {}\n);"
+      "code": "// Submit an initiated requisition for authorization.\npost(\n  // 1) Requisition UUID in the path (an example id; usually from $.data).\n  '/requisitions/b1f3a7c2-5d4e-4f6a-9b58-0e4d4a3f0300/submit',\n  // 2) No body needed.\n  {}\n);"
+    },
+    "Authorize Requisition": {
+      "description": "Authorizes a submitted requisition, the step between submit and approve in the requisition workflow.",
+      "code": "// Authorize a submitted requisition so it can go for approval.\npost(\n  // 1) Requisition UUID in the path (an example id; usually from $.data).\n  //    The requisition must be SUBMITTED.\n  '/requisitions/b1f3a7c2-5d4e-4f6a-9b58-0e4d4a3f0302/authorize',\n  // 2) No body needed.\n  {}\n);"
     },
     "Approve Requisition": {
       "description": "Approves a submitted or authorized requisition.",
-      "code": "// Approve a requisition by id.\npost(\n  // 1) Requisition UUID in the path.\n  `/requisitions/${$.data.requisitionId}/approve`,\n  // 2) No body needed.\n  {}\n);"
+      "code": "// Approve an authorized requisition by id.\npost(\n  // 1) Requisition UUID in the path (an example id; usually from $.data).\n  //    The requisition must be AUTHORIZED or IN_APPROVAL.\n  '/requisitions/b1f3a7c2-5d4e-4f6a-9b58-0e4d4a3f0301/approve',\n  // 2) No body needed.\n  {}\n);"
     },
     "Create Facility": {
       "description": "Registers a new health facility in reference data.",
-      "code": "// Create a new facility.\npost('/facilities', {\n  code: $.data.facilityCode, // e.g. 'HC-0421'\n  name: $.data.facilityName, // e.g. 'Lilongwe District Health Centre'\n  // Geographic zone and facility type reference existing records by id.\n  geographicZone: { id: $.data.geographicZoneId },\n  type: { id: $.data.facilityTypeId },\n  active: true,\n  enabled: true,\n  goLiveDate: '2026-11-01',\n});"
+      "code": "// Create a new facility.\npost('/facilities', {\n  code: 'HC-0421',\n  name: 'Tikonko Community Health Centre',\n  // Geographic zone and facility type reference existing records by id\n  // (example ids; look them up with get('/geographicZones') and get('/facilityTypes')).\n  geographicZone: { id: '4f9b1f2a-f2b5-4a3a-9b58-0e4d4a3f0201' },\n  type: { id: 'ac1d268b-ce10-455f-bf87-9c667da8f061' },\n  active: true,\n  enabled: true,\n  goLiveDate: '2026-11-01',\n});"
     },
     "Create Manufacturer": {
       "description": "Registers a product manufacturer in reference data.",
       "code": "// Register a manufacturer so trade items can reference it.\npost('/manufacturers', {\n  code: $.data.manufacturerCode, // e.g. 'CIPLA'\n  name: $.data.manufacturerName, // e.g. 'Cipla Ltd'\n  // ISO 3166-1 alpha-2 country code.\n  countryCode: $.data.countryCode, // e.g. 'IN'\n  active: true,\n});"
+    },
+    "Prepare Vaccine Forecast": {
+      "description": "Prepares a draft population-based forecast for a facility, program and year: one line per vaccine with a forecasting setting, plus the supplies its supply ratios pull along.",
+      "code": "// Prepare a draft vaccine forecast for one facility and year.\npost('/forecasts/prepare', {\n  // Facility and program UUIDs (example ids; usually from $.data).\n  facilityId: 'a6799d64-d10d-4011-b8c2-0e4d4a3f0001',\n  programId: '10845cb9-d365-4aaa-badd-b4fa39c6a26a',\n  targetYear: 2027,\n  // Optional: leave out to use the facility's extraData.catchmentPopulation.\n  catchmentPopulation: 12500,\n});"
     }
   },
   "SEARCH": {
     "Get Stock On Hand": {
       "description": "Gets stock card summaries (stock on hand per product and lot) for a facility and program.",
-      "code": "// Get stock on hand for every product at a facility under one program.\nget('/v2/stockCardSummaries', {\n  query: {\n    facilityId: $.data.facilityId, // facility UUID (required)\n    programId: $.data.programId, // program UUID (required)\n    nonEmptyOnly: true, // skip products with zero stock\n    size: 100,\n  },\n});"
+      "code": "// Get stock on hand for every product at a facility under one program.\nget('/v2/stockCardSummaries', {\n  query: {\n    // Both UUIDs are required (example ids; usually from $.data).\n    facilityId: 'a6799d64-d10d-4011-b8c2-0e4d4a3f0001',\n    programId: '418bdc1d-c303-4bd0-b2d3-d8901150a983',\n    nonEmptyOnly: true, // skip products with zero stock\n    size: 100,\n  },\n});"
     },
     "Search Requisitions": {
       "description": "Finds requisitions for a facility and program, optionally by status and date range.",
@@ -36,7 +44,7 @@
     },
     "Get Requisition": {
       "description": "Gets one requisition with its line items by id.",
-      "code": "// Fetch a single requisition and its line items.\nget(`/requisitions/${$.data.requisitionId}`);"
+      "code": "// Fetch a single requisition and its line items.\n// An example id; usually from $.data.\nget('/requisitions/b1f3a7c2-5d4e-4f6a-9b58-0e4d4a3f0300');"
     },
     "List Facilities": {
       "description": "Lists facilities, filtered by name, code or geographic zone.",
@@ -61,6 +69,18 @@
     "List Programs": {
       "description": "Lists the programs (e.g. EPI, essential medicines) configured in reference data.",
       "code": "// List every program; use the ids to filter requisitions, orders and stock.\nget('/programs');"
+    },
+    "List Forecasting Settings": {
+      "description": "Lists how each vaccine of a program is forecast: target population segment, doses per target, coverage, wastage and buffer months.",
+      "code": "// List the forecasting settings of one program.\nget('/forecastingSettings', {\n  query: {\n    programId: $.data.programId, // program UUID\n    size: 100,\n  },\n});"
+    },
+    "List Population Segments": {
+      "description": "Lists the population segments (e.g. surviving infants, pregnant women) and the share of a catchment population each one stands for.",
+      "code": "// List population segments used to turn a catchment population into targets.\nget('/populationSegments', {\n  query: { size: 100 },\n});"
+    },
+    "List Supply Ratios": {
+      "description": "Lists supply ratios: how many units of a supply (syringes, safety boxes) go with each dose, vial or box of a vaccine.",
+      "code": "// List the supplies that go with one vaccine.\nget('/supplyRatios', {\n  query: {\n    vaccineOrderableId: $.data.vaccineId, // vaccine product UUID\n    size: 100,\n  },\n});"
     }
   }
 }

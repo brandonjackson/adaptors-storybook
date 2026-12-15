@@ -1,7 +1,7 @@
 {
   "$comment": "Synced from openfn-api-specs by `node tools/sync-coverage.mjs`; do not edit by hand.",
   "source": "https://raw.githubusercontent.com/brandonjackson/openfn-api-specs/main/specs/adaptors/manifest.json",
-  "dataUpdatedAt": "2026-12-14",
+  "dataUpdatedAt": "2026-12-15",
   "adaptors": {
     "arcgis": {
       "hasOpenapi": true,
@@ -26,8 +26,8 @@
       "completenessReason": null,
       "operations": 311,
       "resourceGroups": 59,
-      "capturedAt": "2026-12-12",
-      "lastCheckedAt": "2026-12-13"
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "aws-s3": {
       "hasOpenapi": true,
@@ -91,8 +91,8 @@
       "completenessReason": null,
       "operations": 110,
       "resourceGroups": 18,
-      "capturedAt": "2026-12-12",
-      "lastCheckedAt": "2026-12-13"
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "cartodb": {
       "hasOpenapi": true,
@@ -117,8 +117,8 @@
       "completenessReason": null,
       "operations": 425,
       "resourceGroups": 47,
-      "capturedAt": "2026-12-12",
-      "lastCheckedAt": "2026-12-13"
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "cht": {
       "hasOpenapi": true,
@@ -141,10 +141,10 @@
       "coverage": "full",
       "completeness": "complete",
       "completenessReason": null,
-      "operations": 471,
+      "operations": 491,
       "resourceGroups": 16,
-      "capturedAt": "2026-12-12",
-      "lastCheckedAt": "2026-12-13"
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "collections": {
       "hasOpenapi": true,
@@ -157,7 +157,7 @@
       "operations": 6,
       "resourceGroups": 1,
       "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-15"
     },
     "commcare": {
       "hasOpenapi": true,
@@ -183,7 +183,7 @@
       "operations": 10,
       "resourceGroups": 1,
       "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-15"
     },
     "dagu": {
       "hasOpenapi": true,
@@ -196,7 +196,7 @@
       "operations": 5,
       "resourceGroups": 3,
       "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-15"
     },
     "dhis2": {
       "hasOpenapi": true,
@@ -245,10 +245,10 @@
       "coverage": "full",
       "completeness": "best-effort",
       "completenessReason": "docs-only",
-      "operations": 6,
-      "resourceGroups": 2,
-      "capturedAt": "2026-09-14",
-      "lastCheckedAt": "2026-12-05"
+      "operations": 39,
+      "resourceGroups": 4,
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "et-mfr": {
       "hasOpenapi": true,
@@ -260,8 +260,8 @@
       "completenessReason": "undocumented-api",
       "operations": 14,
       "resourceGroups": 4,
-      "capturedAt": "2026-09-13",
-      "lastCheckedAt": "2026-12-05"
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "facebook": {
       "hasOpenapi": true,
@@ -352,7 +352,7 @@
       "operations": 57,
       "resourceGroups": 18,
       "capturedAt": "2026-11-16",
-      "lastCheckedAt": "2026-12-06"
+      "lastCheckedAt": "2026-12-15"
     },
     "formsg": {
       "hasOpenapi": true,
@@ -365,7 +365,7 @@
       "operations": 3,
       "resourceGroups": 1,
       "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-15"
     },
     "gemini": {
       "hasOpenapi": true,
@@ -430,7 +430,7 @@
       "operations": 508,
       "resourceGroups": 31,
       "capturedAt": "2026-12-05",
-      "lastCheckedAt": "2026-12-05"
+      "lastCheckedAt": "2026-12-15"
     },
     "googledrive": {
       "hasOpenapi": true,
@@ -495,7 +495,7 @@
       "operations": 10,
       "resourceGroups": 1,
       "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-15"
     },
     "hubtel": {
       "hasOpenapi": true,
@@ -521,7 +521,7 @@
       "operations": 4,
       "resourceGroups": 4,
       "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-15"
     },
     "ihris": {
       "hasOpenapi": true,
@@ -531,10 +531,10 @@
       "coverage": "full",
       "completeness": "best-effort",
       "completenessReason": "derived-from-vendor-source",
-      "operations": 168,
+      "operations": 170,
       "resourceGroups": 9,
-      "capturedAt": "2026-09-13",
-      "lastCheckedAt": "2026-12-05"
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "inform": {
       "hasOpenapi": true,
@@ -598,8 +598,8 @@
       "completenessReason": "partial-docs",
       "operations": 106,
       "resourceGroups": 24,
-      "capturedAt": "2026-09-13",
-      "lastCheckedAt": "2026-12-05"
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "magpi": {
       "hasOpenapi": true,
@@ -612,7 +612,7 @@
       "operations": 11,
       "resourceGroups": 5,
       "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-15"
     },
     "mailchimp": {
       "hasOpenapi": true,
@@ -624,8 +624,8 @@
       "completenessReason": null,
       "operations": 309,
       "resourceGroups": 31,
-      "capturedAt": "2026-12-11",
-      "lastCheckedAt": "2026-12-13"
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "mailgun": {
       "hasOpenapi": true,
@@ -650,8 +650,8 @@
       "completenessReason": "docs-only",
       "operations": 60,
       "resourceGroups": 14,
-      "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-12-07"
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "medicmobile": {
       "hasOpenapi": true,
@@ -703,7 +703,7 @@
       "operations": 9,
       "resourceGroups": 3,
       "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-15"
     },
     "mojatax": {
       "hasOpenapi": true,
@@ -716,7 +716,7 @@
       "operations": 2,
       "resourceGroups": 2,
       "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-15"
     },
     "mongodb": {
       "hasOpenapi": true,
@@ -728,8 +728,8 @@
       "completenessReason": null,
       "operations": 3,
       "resourceGroups": 3,
-      "capturedAt": "2026-07-06",
-      "lastCheckedAt": "2026-11-13"
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "monnify": {
       "hasOpenapi": true,
@@ -793,8 +793,8 @@
       "completenessReason": null,
       "operations": 10,
       "resourceGroups": 3,
-      "capturedAt": "2026-07-06",
-      "lastCheckedAt": "2026-11-13"
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "msupply": {
       "hasOpenapi": true,
@@ -832,8 +832,8 @@
       "completenessReason": null,
       "operations": 4,
       "resourceGroups": 2,
-      "capturedAt": "2026-07-06",
-      "lastCheckedAt": "2026-11-13"
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "nexmo": {
       "hasOpenapi": true,
@@ -856,10 +856,10 @@
       "coverage": "full",
       "completeness": "complete",
       "completenessReason": null,
-      "operations": 1525,
+      "operations": 1524,
       "resourceGroups": 25,
-      "capturedAt": "2026-12-12",
-      "lastCheckedAt": "2026-12-14"
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "odk": {
       "hasOpenapi": true,
@@ -882,10 +882,10 @@
       "coverage": "full",
       "completeness": "best-effort",
       "completenessReason": "rpc-transport",
-      "operations": 5,
-      "resourceGroups": 3,
-      "capturedAt": "2026-11-14",
-      "lastCheckedAt": "2026-11-14"
+      "operations": 15,
+      "resourceGroups": 5,
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "openboxes": {
       "hasOpenapi": true,
@@ -937,7 +937,7 @@
       "operations": 40,
       "resourceGroups": 11,
       "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-15"
     },
     "openhim": {
       "hasOpenapi": true,
@@ -950,7 +950,7 @@
       "operations": 97,
       "resourceGroups": 20,
       "capturedAt": "2026-09-13",
-      "lastCheckedAt": "2026-12-05"
+      "lastCheckedAt": "2026-12-15"
     },
     "openimis": {
       "hasOpenapi": true,
@@ -973,10 +973,10 @@
       "coverage": "full",
       "completeness": "complete",
       "completenessReason": null,
-      "operations": 484,
-      "resourceGroups": 91,
-      "capturedAt": "2026-12-13",
-      "lastCheckedAt": "2026-12-13"
+      "operations": 485,
+      "resourceGroups": 92,
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "openmrs": {
       "hasOpenapi": true,
@@ -1041,7 +1041,7 @@
       "operations": 3,
       "resourceGroups": 3,
       "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-15"
     },
     "postgresql": {
       "hasOpenapi": true,
@@ -1053,8 +1053,8 @@
       "completenessReason": null,
       "operations": 10,
       "resourceGroups": 3,
-      "capturedAt": "2026-07-06",
-      "lastCheckedAt": "2026-11-13"
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "primero": {
       "hasOpenapi": true,
@@ -1119,7 +1119,7 @@
       "operations": 10,
       "resourceGroups": 10,
       "capturedAt": "2026-07-06",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-15"
     },
     "resourcemap": {
       "hasOpenapi": true,
@@ -1132,7 +1132,7 @@
       "operations": 51,
       "resourceGroups": 9,
       "capturedAt": "2026-12-05",
-      "lastCheckedAt": "2026-12-05"
+      "lastCheckedAt": "2026-12-15"
     },
     "salesforce": {
       "hasOpenapi": true,
@@ -1155,10 +1155,10 @@
       "coverage": "full",
       "completeness": "best-effort",
       "completenessReason": "docs-only",
-      "operations": 152,
-      "resourceGroups": 33,
-      "capturedAt": "2026-09-13",
-      "lastCheckedAt": "2026-12-05"
+      "operations": 156,
+      "resourceGroups": 35,
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "senaite": {
       "hasOpenapi": true,
@@ -1184,7 +1184,7 @@
       "operations": 5,
       "resourceGroups": 5,
       "capturedAt": "2026-07-06",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-15"
     },
     "siuben-rd": {
       "hasOpenapi": true,
@@ -1197,7 +1197,7 @@
       "operations": 4,
       "resourceGroups": 2,
       "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-15"
     },
     "stripe": {
       "hasOpenapi": true,
@@ -1220,10 +1220,10 @@
       "coverage": "full",
       "completeness": "best-effort",
       "completenessReason": "derived-from-vendor-source",
-      "operations": 101,
-      "resourceGroups": 16,
-      "capturedAt": "2026-12-06",
-      "lastCheckedAt": "2026-12-06"
+      "operations": 105,
+      "resourceGroups": 17,
+      "capturedAt": "2026-12-15",
+      "lastCheckedAt": "2026-12-15"
     },
     "surveycto": {
       "hasOpenapi": true,
@@ -1262,7 +1262,7 @@
       "operations": 1,
       "resourceGroups": 1,
       "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-15"
     },
     "twilio": {
       "hasOpenapi": true,
@@ -1288,7 +1288,7 @@
       "operations": 5,
       "resourceGroups": 3,
       "capturedAt": "2026-11-13",
-      "lastCheckedAt": "2026-11-13"
+      "lastCheckedAt": "2026-12-15"
     },
     "vtiger": {
       "hasOpenapi": true,

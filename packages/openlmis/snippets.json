@@ -31,6 +31,10 @@
     "Prepare Vaccine Forecast": {
       "description": "Prepares a draft population-based forecast for a facility, program and year: one line per vaccine with a forecasting setting, plus the supplies its supply ratios pull along.",
       "code": "// Prepare a draft vaccine forecast for one facility and year.\npost('/forecasts/prepare', {\n  // Facility and program UUIDs (example ids; usually from $.data).\n  facilityId: 'a6799d64-d10d-4011-b8c2-0e4d4a3f0001',\n  programId: '10845cb9-d365-4aaa-badd-b4fa39c6a26a',\n  targetYear: 2027,\n  // Optional: leave out to use the facility's extraData.catchmentPopulation.\n  catchmentPopulation: 12500,\n});"
+    },
+    "Register Trade Item": {
+      "description": "Creates a trade item (a manufacturer's branded product) and links it to a registered manufacturer.",
+      "code": "// Register a trade item and link it to its manufacturer.\n// PUT creates the trade item; include its id to update one in place.\n// The values below are examples; usually they come from $.data.\nput('/tradeItems', {\n  // The manufacturer is found by id, else by code; it must be registered.\n  manufacturer: { code: 'CIPLA' },\n  // GTIN-8, 12, 13 or 14 with a valid check digit.\n  gtin: '04012344',\n  classifications: [\n    {\n      classificationSystem: 'UNSPSC',\n      classificationId: '51101500',\n    },\n  ],\n});"
     }
   },
   "SEARCH": {
@@ -81,6 +85,10 @@
     "List Supply Ratios": {
       "description": "Lists supply ratios: how many units of a supply (syringes, safety boxes) go with each dose, vial or box of a vaccine.",
       "code": "// List the supplies that go with one vaccine.\nget('/supplyRatios', {\n  query: {\n    vaccineOrderableId: $.data.vaccineId, // vaccine product UUID\n    size: 100,\n  },\n});"
+    },
+    "List Trade Items": {
+      "description": "Lists trade items, optionally filtered by manufacturer, GTIN or classification.",
+      "code": "// List the trade items of one manufacturer.\nget('/tradeItems', {\n  query: {\n    // Manufacturer UUID (an example id; usually from $.data).\n    manufacturerId: '7c2e5a10-3b9d-4c1e-8f6a-0e4d4a3f0400',\n    page: 0,\n    size: 50,\n  },\n});"
     }
   }
 }

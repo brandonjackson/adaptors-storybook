@@ -1,7 +1,7 @@
 {
   "$comment": "Synced from openfn-api-specs by `node tools/sync-coverage.mjs`; do not edit by hand.",
   "source": "https://raw.githubusercontent.com/brandonjackson/openfn-api-specs/main/specs/adaptors/manifest.json",
-  "dataUpdatedAt": "2026-12-15",
+  "dataUpdatedAt": "2026-12-16",
   "adaptors": {
     "arcgis": {
       "hasOpenapi": true,
@@ -26,8 +26,8 @@
       "completenessReason": null,
       "operations": 311,
       "resourceGroups": 59,
-      "capturedAt": "2026-12-15",
-      "lastCheckedAt": "2026-12-15"
+      "capturedAt": "2026-12-16",
+      "lastCheckedAt": "2026-12-16"
     },
     "aws-s3": {
       "hasOpenapi": true,
@@ -115,10 +115,10 @@
       "coverage": "full",
       "completeness": "complete",
       "completenessReason": null,
-      "operations": 425,
+      "operations": 435,
       "resourceGroups": 47,
-      "capturedAt": "2026-12-15",
-      "lastCheckedAt": "2026-12-15"
+      "capturedAt": "2026-12-16",
+      "lastCheckedAt": "2026-12-16"
     },
     "cht": {
       "hasOpenapi": true,
@@ -442,8 +442,8 @@
       "completenessReason": null,
       "operations": 68,
       "resourceGroups": 14,
-      "capturedAt": "2026-12-10",
-      "lastCheckedAt": "2026-12-14"
+      "capturedAt": "2026-12-16",
+      "lastCheckedAt": "2026-12-16"
     },
     "googlehealthcare": {
       "hasOpenapi": true,
@@ -780,8 +780,8 @@
       "completenessReason": null,
       "operations": 2697,
       "resourceGroups": 196,
-      "capturedAt": "2026-12-10",
-      "lastCheckedAt": "2026-12-13"
+      "capturedAt": "2026-12-16",
+      "lastCheckedAt": "2026-12-16"
     },
     "mssql": {
       "hasOpenapi": true,
@@ -858,8 +858,8 @@
       "completenessReason": null,
       "operations": 1524,
       "resourceGroups": 25,
-      "capturedAt": "2026-12-15",
-      "lastCheckedAt": "2026-12-15"
+      "capturedAt": "2026-12-16",
+      "lastCheckedAt": "2026-12-16"
     },
     "odk": {
       "hasOpenapi": true,
@@ -975,8 +975,8 @@
       "completenessReason": null,
       "operations": 485,
       "resourceGroups": 92,
-      "capturedAt": "2026-12-15",
-      "lastCheckedAt": "2026-12-15"
+      "capturedAt": "2026-12-16",
+      "lastCheckedAt": "2026-12-16"
     },
     "openmrs": {
       "hasOpenapi": true,

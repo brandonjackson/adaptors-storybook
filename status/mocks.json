@@ -3,8 +3,8 @@
   "source": "https://raw.githubusercontent.com/brandonjackson/openfn-mocker/main/coverage.json",
   "totals": {
     "systems": 67,
-    "specOperations": 21015,
-    "exercised": 723,
+    "specOperations": 21026,
+    "exercised": 725,
     "percent": 3.4
   },
   "adaptors": {
@@ -70,7 +70,7 @@
     },
     "chatgpt": {
       "system": "chatgpt",
-      "specOperations": 435,
+      "specOperations": 437,
       "exercised": 2,
       "percent": 0.5,
       "routes": 2,
@@ -100,7 +100,7 @@
     },
     "claude": {
       "system": "claude",
-      "specOperations": 491,
+      "specOperations": 500,
       "exercised": 1,
       "percent": 0.2,
       "routes": 1,
@@ -716,16 +716,16 @@
     "openlmis": {
       "system": "openlmis",
       "specOperations": 485,
-      "exercised": 30,
-      "percent": 6.2,
+      "exercised": 32,
+      "percent": 6.6,
       "routes": 34,
-      "verified": 30,
+      "verified": 32,
       "counts": {
-        "conforming": 29,
+        "conforming": 31,
         "deviating": 1,
         "unchecked": 0,
         "failing": 0,
-        "unexercised": 4
+        "unexercised": 2
       }
     },
     "openmrs": {

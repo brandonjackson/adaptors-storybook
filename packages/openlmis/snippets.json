@@ -46,6 +46,10 @@
       "description": "Finds requisitions for a facility and program, optionally by status and date range.",
       "code": "// Find requisitions for a facility and program.\nget('/requisitions/search', {\n  query: {\n    facility: $.data.facilityId,\n    program: $.data.programId,\n    requisitionStatus: 'APPROVED', // e.g. INITIATED, SUBMITTED, AUTHORIZED, APPROVED\n    modifiedDateFrom: '2026-10-01',\n    size: 50,\n  },\n});"
     },
+    "Find Requisition By Code": {
+      "description": "Looks a requisition up by its human-readable code, the unique code OpenLMIS assigns when a requisition is initiated (e.g. REQ-FAC002-PRG001-202403-0001).",
+      "code": "// Find one requisition by its code (exact match).\nget('/requisitions/search', {\n  query: { code: $.data.requisitionCode },\n});"
+    },
     "Get Requisition": {
       "description": "Gets one requisition with its line items by id.",
       "code": "// Fetch a single requisition and its line items.\n// An example id; usually from $.data.\nget('/requisitions/b1f3a7c2-5d4e-4f6a-9b58-0e4d4a3f0300');"

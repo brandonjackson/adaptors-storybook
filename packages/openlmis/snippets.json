@@ -93,6 +93,10 @@
     "List Trade Items": {
       "description": "Lists trade items, optionally filtered by manufacturer, GTIN or classification.",
       "code": "// List the trade items of one manufacturer.\nget('/tradeItems', {\n  query: {\n    // Manufacturer UUID (an example id; usually from $.data).\n    manufacturerId: '7c2e5a10-3b9d-4c1e-8f6a-0e4d4a3f0400',\n    page: 0,\n    size: 50,\n  },\n});"
+    },
+    "List Commodity Types": {
+      "description": "Finds commodity types (the generic products trade items fulfill for) by name, classification or parent category, ordered by name.",
+      "code": "// Find the commodity types filed under one parent category.\n// Filters combine: name and classificationId match any part, ignoring case;\n// classificationSystem matches whole; parentId returns direct children only.\nget('/commodityTypes', {\n  query: {\n    classificationSystem: 'UNSPSC',\n    // Parent commodity type UUID (an example id; usually from $.data).\n    parentId: '9b2c3d4e-5f60-4b7c-8f6a-0e4d4a3f0e00',\n    sort: 'name,asc', // or classificationId, classificationSystem, parent.name\n    size: 50,\n  },\n});"
     }
   }
 }

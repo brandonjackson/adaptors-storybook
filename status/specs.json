@@ -1,7 +1,7 @@
 {
   "$comment": "Synced from openfn-api-specs by `node tools/sync-coverage.mjs`; do not edit by hand.",
   "source": "https://raw.githubusercontent.com/brandonjackson/openfn-api-specs/main/specs/adaptors/manifest.json",
-  "dataUpdatedAt": "2026-12-17",
+  "dataUpdatedAt": "2026-12-18",
   "adaptors": {
     "arcgis": {
       "hasOpenapi": true,
@@ -26,8 +26,8 @@
       "completenessReason": null,
       "operations": 311,
       "resourceGroups": 59,
-      "capturedAt": "2026-12-17",
-      "lastCheckedAt": "2026-12-17"
+      "capturedAt": "2026-12-18",
+      "lastCheckedAt": "2026-12-18"
     },
     "aws-s3": {
       "hasOpenapi": true,
@@ -91,8 +91,8 @@
       "completenessReason": null,
       "operations": 110,
       "resourceGroups": 18,
-      "capturedAt": "2026-12-15",
-      "lastCheckedAt": "2026-12-15"
+      "capturedAt": "2026-12-18",
+      "lastCheckedAt": "2026-12-18"
     },
     "cartodb": {
       "hasOpenapi": true,
@@ -117,8 +117,8 @@
       "completenessReason": null,
       "operations": 437,
       "resourceGroups": 47,
-      "capturedAt": "2026-12-17",
-      "lastCheckedAt": "2026-12-17"
+      "capturedAt": "2026-12-18",
+      "lastCheckedAt": "2026-12-18"
     },
     "cht": {
       "hasOpenapi": true,
@@ -377,8 +377,8 @@
       "completenessReason": null,
       "operations": 92,
       "resourceGroups": 23,
-      "capturedAt": "2026-12-17",
-      "lastCheckedAt": "2026-12-17"
+      "capturedAt": "2026-12-18",
+      "lastCheckedAt": "2026-12-18"
     },
     "ghana-bdr": {
       "hasOpenapi": true,
@@ -468,8 +468,8 @@
       "completenessReason": null,
       "operations": 17,
       "resourceGroups": 4,
-      "capturedAt": "2026-12-10",
-      "lastCheckedAt": "2026-12-14"
+      "capturedAt": "2026-12-18",
+      "lastCheckedAt": "2026-12-18"
     },
     "hive": {
       "hasOpenapi": true,
@@ -973,10 +973,10 @@
       "coverage": "full",
       "completeness": "complete",
       "completenessReason": null,
-      "operations": 485,
+      "operations": 486,
       "resourceGroups": 92,
-      "capturedAt": "2026-12-17",
-      "lastCheckedAt": "2026-12-17"
+      "capturedAt": "2026-12-18",
+      "lastCheckedAt": "2026-12-18"
     },
     "openmrs": {
       "hasOpenapi": true,
@@ -1248,8 +1248,8 @@
       "completenessReason": null,
       "operations": 180,
       "resourceGroups": 18,
-      "capturedAt": "2026-12-11",
-      "lastCheckedAt": "2026-12-13"
+      "capturedAt": "2026-12-18",
+      "lastCheckedAt": "2026-12-18"
     },
     "testing": {
       "hasOpenapi": true,

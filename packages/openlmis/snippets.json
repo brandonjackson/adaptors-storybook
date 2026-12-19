@@ -59,8 +59,8 @@
       "code": "// List facilities in a geographic zone.\nget('/facilities', {\n  query: {\n    zoneId: $.data.districtZoneId, // geographic zone UUID\n    recurse: true, // include facilities in child zones\n    page: 0,\n    size: 100,\n  },\n});"
     },
     "List Products": {
-      "description": "Lists orderable products, optionally filtered by code, name or program.",
-      "code": "// Look up orderable products for a program.\nget('/orderables', {\n  query: {\n    program: $.data.programCode, // program code\n    name: 'Amoxicillin', // partial name match\n    size: 50,\n  },\n});"
+      "description": "Lists orderable products, optionally filtered by code, name, program, trade item or commodity type.",
+      "code": "// Look up orderable products for a program.\n// Also filter by tradeItemId (branded product) or commodityTypeId (generic\n// product, e.g. every antimalarial); repeat either to match any of several.\nget('/orderables', {\n  query: {\n    program: $.data.programCode, // program code\n    name: 'Amoxicillin', // partial name match\n    size: 50,\n  },\n});"
     },
     "List Orders": {
       "description": "Lists fulfillment orders from a supplying facility, filtered by status.",
@@ -97,6 +97,10 @@
     "List Commodity Types": {
       "description": "Finds commodity types (the generic products trade items fulfill for) by name, classification or parent category, ordered by name.",
       "code": "// Find the commodity types filed under one parent category.\n// Filters combine: name and classificationId match any part, ignoring case;\n// classificationSystem matches whole; parentId returns direct children only.\nget('/commodityTypes', {\n  query: {\n    classificationSystem: 'UNSPSC',\n    // Parent commodity type UUID (an example id; usually from $.data).\n    parentId: '9b2c3d4e-5f60-4b7c-8f6a-0e4d4a3f0e00',\n    sort: 'name,asc', // or classificationId, classificationSystem, parent.name\n    size: 50,\n  },\n});"
+    },
+    "List Lots": {
+      "description": "Finds lots (batches) of a product or trade item, optionally by lot code or expiry window.",
+      "code": "// Find the lots of one product that are still good after a date.\n// Filter by orderableId or tradeItemId, not both (400). lotCode matches any\n// part, ignoring case; exactCode matches whole; the expiry window is inclusive.\nget('/lots', {\n  query: {\n    // Orderable (product) UUID (an example id; usually from $.data).\n    orderableId: 'cd9e1412-8703-40e1-8b3c-0e4d4a3f0100',\n    expirationDateFrom: '2027-06-01', // YYYY-MM-DD\n    size: 50,\n  },\n});"
     }
   }
 }

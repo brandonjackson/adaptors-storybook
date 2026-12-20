@@ -59,6 +59,22 @@
     "Get User Profile": {
       "description": "Fetches an OCL user account, e.g. to check who owns a repository or which organizations they belong to.",
       "code": "// Fetch a user's profile (name, company, organizations link).\n// An example username; usually from $.data.\nget('users/demo-user/');"
+    },
+    "Look Up A Code (FHIR)": {
+      "description": "Looks up a code's display name and designations through OCL's FHIR terminology service ($lookup), e.g. to label a code received from another system.",
+      "code": "// FHIR $lookup: the display and names for one code.\n// OCL's FHIR service is its own host: this job's credential\n// baseUrl is https://fhir.openconceptlab.org.\nget(\n  'orgs/CIEL/CodeSystem/$lookup',\n  {\n    // The code system: its canonical URL or OCL path.\n    system: '/orgs/CIEL/sources/CIEL/',\n    // CIEL 116128 is Malaria; usually from $.data.\n    code: '116128',\n  }\n);\n\nfn(state => {\n  const display = state.data.parameter.find(p => p.name === 'display');\n  console.log(display?.valueString);\n  return state;\n});"
+    },
+    "Translate A Code To ICD-10 (FHIR)": {
+      "description": "Translates a code into another code system through the owner's mappings (ConceptMap $translate), e.g. a CIEL diagnosis to its ICD-10 code for reporting.",
+      "code": "// FHIR $translate: follow a concept's mappings to another code system.\n// Credential baseUrl: https://fhir.openconceptlab.org.\nget(\n  'orgs/CIEL/ConceptMap/$translate',\n  {\n    system: '/orgs/CIEL/sources/CIEL/',\n    code: '116128', // Malaria; usually from $.data\n    // Only matches into ICD-10 (WHO).\n    targetsystem: '/orgs/WHO/sources/ICD-10-WHO/',\n  }\n);\n\nfn(state => {\n  const matches = state.data.parameter\n    .filter(p => p.name === 'match')\n    .map(m => m.part.find(p => p.name === 'concept').valueCoding);\n  console.log(matches.map(c => `${c.code} ${c.display}`));\n  return state;\n});"
+    },
+    "Find A Value Set (FHIR)": {
+      "description": "Searches an organization's collections as FHIR ValueSets by title, e.g. to find the value set behind a form question.",
+      "code": "// FHIR ValueSet search: an org's collections, filtered by title.\n// Credential baseUrl: https://fhir.openconceptlab.org.\nget('orgs/MSFOCG/ValueSet', {\n  'title:contains': 'malaria',\n  _count: 20,\n});\n\nfn(state => {\n  // A FHIR Bundle: each entry's resource is a ValueSet.\n  const valueSets = (state.data.entry ?? []).map(e => e.resource);\n  console.log(valueSets.map(vs => `${vs.id}: ${vs.title}`));\n  return state;\n});"
+    },
+    "List Supported Code Systems (FHIR)": {
+      "description": "Reads the FHIR terminology server's capabilities in terminology mode, to see which code systems it can look up and validate.",
+      "code": "// FHIR metadata in terminology mode: TerminologyCapabilities.\n// Credential baseUrl: https://fhir.openconceptlab.org.\nget('fhir/metadata', { mode: 'terminology' });\n\nfn(state => {\n  console.log(state.data.codeSystem.map(cs => cs.uri));\n  return state;\n});"
     }
   }
 }

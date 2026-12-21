@@ -2,11 +2,11 @@
   "CREATE": {
     "Send SMS": {
       "description": "Send an SMS message.",
-      "code": "// Send an SMS via Vonage / Nexmo.\nsendSMS(\n  // 1) Sender id (alphanumeric or your Vonage number, E.164).\n  $.configuration.fromNumber,\n  // 2) Recipient, E.164 format.\n  $.data.phone,\n  // 3) Message body.\n  `Hi ${$.data.name}, your appointment is confirmed.`\n);"
+      "code": "// Send an SMS via Vonage / Nexmo.\nsendSMS(\n  // 1) Sender id: alphanumeric (up to 11 characters) or your Vonage number, E.164.\n  'OpenFn',\n  // 2) Recipient, E.164 format. String() because source data often holds\n  //    phone numbers as numbers.\n  String($.data.phone),\n  // 3) Message body.\n  `Hi ${$.data.name}, your appointment is confirmed.`\n);"
     },
     "Make Call": {
       "description": "Make a voice call.",
-      "code": "// Place a voice call.\n// Limitation: the nexmo adaptor only supports SMS (sendSMS); Vonage voice calls need the\n// Voice API with application (JWT) auth, which this credential doesn't provide.\n// Closest working option: send the message as an SMS instead.\nsendSMS(\n  // 1) Sender id (alphanumeric or your Vonage number, E.164).\n  $.configuration.fromNumber,\n  // 2) Recipient, E.164 format.\n  $.data.phone,\n  // 3) Message body.\n  `Hi ${$.data.name}, please call the clinic on ${$.configuration.fromNumber} about your results.`\n);"
+      "code": "// Place a voice call.\n// Limitation: the nexmo adaptor only supports SMS (sendSMS); Vonage voice calls need the\n// Voice API with application (JWT) auth, which this credential doesn't provide.\n// Closest working option: send the message as an SMS instead.\nsendSMS(\n  // 1) Sender id: alphanumeric (up to 11 characters) or your Vonage number, E.164.\n  'OpenFn',\n  // 2) Recipient, E.164 format. String() because source data often holds\n  //    phone numbers as numbers.\n  String($.data.phone),\n  // 3) Message body.\n  `Hi ${$.data.name}, please call the clinic about your results.`\n);"
     }
   }
 }

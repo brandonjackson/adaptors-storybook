@@ -2,9 +2,9 @@
   "$comment": "Synced from openfn-mocker by `node tools/sync-coverage.mjs`; do not edit by hand.",
   "source": "https://raw.githubusercontent.com/brandonjackson/openfn-mocker/main/coverage.json",
   "totals": {
-    "systems": 67,
-    "specOperations": 21105,
-    "exercised": 741,
+    "systems": 68,
+    "specOperations": 21106,
+    "exercised": 742,
     "percent": 3.5
   },
   "adaptors": {
@@ -576,6 +576,21 @@
         "unchecked": 0,
         "failing": 0,
         "unexercised": 1
+      }
+    },
+    "nexmo": {
+      "system": "nexmo",
+      "specOperations": 1,
+      "exercised": 1,
+      "percent": 100,
+      "routes": 1,
+      "verified": 1,
+      "counts": {
+        "conforming": 0,
+        "deviating": 1,
+        "unchecked": 0,
+        "failing": 0,
+        "unexercised": 0
       }
     },
     "ocl": {

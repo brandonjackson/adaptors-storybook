@@ -2,53 +2,89 @@
   "CREATE": {
     "Create Sale Transaction": {
       "description": "Records a sale and issues a tax-compliant receipt for it.",
-      "code": "// Record a sale (e.g. a pharmacy dispensing) and issue a tax receipt.\nrequest('POST', 'transaction/sale', {\n  body: {\n    purchaseCode: $.data.purchaseCode,\n    paymentMethodID: $.data.paymentMethodId, // see the payment modes lookup\n    customerID: $.data.customerId,\n    transactionDate: $.data.date, // 'YYYY-MM-DD'\n    customerTIN: $.data.customerTin,\n    customerName: $.data.customerName,\n    customerPhone: $.data.customerPhone,\n    note: 'Synced from clinic POS',\n    items: $.data.lines.map(line => ({\n      productID: line.productId,\n      units: line.quantity,\n      unitPrice: line.price,\n      discountRate: 0,\n      batchNumber: line.batch,\n    })),\n  },\n  // Company and branch scope are sent as headers.\n  headers: {\n    companyId: $.data.companyId,\n    branchId: $.data.branchId,\n  },\n});"
+      "code": "// Record a sale (e.g. a pharmacy dispensing) and issue a tax receipt.\n// The response has the new invoice's id: { message, invoiceID }.\nrequest('POST', 'transaction/sale', {\n  body: {\n    paymentMethodID: 1, // see List Payment Modes\n    transactionDate: '2024-03-05', // YYYY-MM-DD\n    customerName: $.data.customerName,\n    note: 'Synced from clinic POS',\n    // Usually built from your own lines, e.g. $.data.lines.map(...). Every\n    // field below is required; the batch comes from List POS Products.\n    items: [\n      { productID: 1, units: 2, unitPrice: 5900, discountRate: 0, batchNumber: 'MF-2401' },\n    ],\n  },\n  // Company and branch ids are sent as headers, as strings (see List Companies\n  // and List Branches).\n  headers: { companyId: '1', branchId: '1' },\n});"
     },
     "Calculate Transaction Totals": {
       "description": "Calculates tax and totals for a sale without recording it.",
-      "code": "// Preview totals and tax for a basket before recording the sale.\nrequest('POST', 'transaction/calculate', {\n  body: {\n    paymentMethodID: $.data.paymentMethodId,\n    customerID: $.data.customerId,\n    transactionDate: $.data.date,\n    items: [\n      { productID: $.data.productId, units: 2, unitPrice: 1500 },\n    ],\n  },\n  headers: {\n    companyId: $.data.companyId,\n    branchId: $.data.branchId,\n  },\n});"
+      "code": "// Preview tax and discount for each line of a basket before recording the sale.\nrequest('POST', 'transaction/calculate', {\n  body: {\n    items: [\n      { productID: 2, units: 3, unitPrice: 2950, discountRate: 10, batchNumber: 'CO-2401' },\n    ],\n  },\n  // Company and branch ids are sent as headers, as strings (see List Companies\n  // and List Branches).\n  headers: { companyId: '1', branchId: '1' },\n});"
+    },
+    "Refund Sale": {
+      "description": "Refunds a recorded sale in full.",
+      "code": "// Refund a sale by its transaction id (an example id; usually from $.data).\n// The refund is a new invoice that points back at the original.\nrequest('POST', 'transaction/refund/1002', {\n  body: {\n    transactionDate: '2024-03-06', // the refund's date\n    note: 'Goods returned',\n  },\n  // Company and branch ids are sent as headers, as strings (see List Companies\n  // and List Branches).\n  headers: { companyId: '1', branchId: '1' },\n});"
     },
     "Create Customer": {
       "description": "Creates a customer party for use in sales.",
-      "code": "// Register a customer.\nrequest('POST', 'party/new-customer', {\n  body: {\n    name: $.data.name, // e.g. 'Kigali Community Clinic'\n    phone: $.data.phone,\n    email: $.data.email,\n    tin: $.data.tin, // taxpayer identification number\n  },\n  headers: {\n    companyId: $.data.companyId,\n    branchId: $.data.branchId,\n  },\n});"
+      "code": "// Register a customer. With includeCustomerId the response also carries the new\n// customerId, to use as customerID on a sale.\nrequest('POST', 'party/new-customer', {\n  body: {\n    name: $.data.name, // e.g. 'Kigali Community Clinic'\n    phone: $.data.phone,\n    email: $.data.email,\n    tin: $.data.tin, // taxpayer identification number\n    includeCustomerId: true,\n  },\n  headers: { companyId: '1' },\n});"
     },
     "Create Product": {
       "description": "Adds a product to the inventory catalogue.",
-      "code": "// Add a product to inventory.\nrequest('POST', 'product', {\n  body: {\n    name: $.data.productName, // e.g. 'Paracetamol 500mg x 100'\n    productTypeId: $.data.productTypeId, // see the product types lookup\n    unitPrice: $.data.price,\n    quantity: $.data.openingStock,\n    taxRate: 18,\n    batchNumber: $.data.batch,\n  },\n  headers: {\n    companyId: $.data.companyId,\n    branchId: $.data.branchId,\n  },\n});"
+      "code": "// Add a product. Its ids come from the data/* lookups: product-packaging-unit,\n// product-quantity-unit, product-country-origin, product-tax and\n// branch-product-category. It starts with no stock (see Receive Stock).\nrequest('POST', 'product', {\n  body: {\n    name: $.data.productName, // e.g. 'Paracetamol 500mg x 100'\n    packagingUnitID: 1,\n    quantityUnitID: 1,\n    countryID: 1,\n    taxID: 1,\n    branchProductCategoryID: 1,\n    hasStock: 'yes', // 'no' for a service\n  },\n  // Company and branch ids are sent as headers, as strings (see List Companies\n  // and List Branches).\n  headers: { companyId: '1', branchId: '1' },\n});"
+    },
+    "Receive Stock": {
+      "description": "Adds stock to a product batch, e.g. on delivery.",
+      "code": "// Add stock to a batch of a product (an example id; usually from $.data).\nrequest('PUT', 'product/increase-quantity/1', {\n  body: {\n    quantity: 50,\n    batchNumber: 'MF-2402',\n    salePrice: 6000,\n    description: 'Delivery from supplier',\n  },\n  // Company and branch ids are sent as headers, as strings (see List Companies\n  // and List Branches).\n  headers: { companyId: '1', branchId: '1' },\n});"
     },
     "Reduce Product Quantity": {
       "description": "Reduces stock for a product, e.g. for expiry or damage.",
-      "code": "// Write off stock for a product.\nrequest('PUT', `product/reduce-quantity/${$.data.productId}`, {\n  body: {\n    quantity: $.data.quantity,\n    description: 'Expired stock removed',\n    batchNumber: $.data.batch,\n  },\n  headers: {\n    companyId: $.data.companyId,\n    branchId: $.data.branchId,\n  },\n});"
+      "code": "// Write off stock from one batch of a product (an example id; usually from $.data).\nrequest('PUT', 'product/reduce-quantity/3', {\n  body: {\n    quantity: 6,\n    batchNumber: 'FM-2401',\n    description: 'Expired stock removed',\n  },\n  // Company and branch ids are sent as headers, as strings (see List Companies\n  // and List Branches).\n  headers: { companyId: '1', branchId: '1' },\n});"
     },
     "Record Expense": {
       "description": "Records a business expense.",
-      "code": "// Record an expense.\nrequest('POST', 'expense', {\n  body: {\n    categoryId: $.data.categoryId,\n    amount: $.data.amount,\n    description: 'Cold chain transport',\n    expenseDate: $.data.date,\n    supplierTIN: $.data.supplierTin,\n  },\n  headers: {\n    companyId: $.data.companyId,\n    branchId: $.data.branchId,\n  },\n});"
+      "code": "// Record an expense. Categories come from get('expense/categories').\nrequest('POST', 'expense', {\n  body: {\n    amount: 18000, // RWF\n    description: 'Cold chain transport',\n    date: '2024-03-05', // YYYY-MM-DD\n    categoryID: 1,\n    paymentModeID: 1, // see List Payment Modes\n  },\n  // Company and branch ids are sent as headers, as strings (see List Companies\n  // and List Branches).\n  headers: { companyId: '1', branchId: '1' },\n});"
+    },
+    "Register Insured Patient": {
+      "description": "Registers a patient under an insurance, for pharmacy branches.",
+      "code": "// Link a customer (partyId) to an insurance as a patient.\nrequest('POST', 'patient', {\n  body: {\n    partyId: 1, // see Create Customer\n    insuranceId: 1, // see List Insurances\n    hasAffiliation: false, // true when covered through someone else's policy\n    beneficiaryFirstName: $.data.firstName,\n    beneficiaryLastName: $.data.lastName,\n    gender: $.data.gender,\n    status: 'active',\n  },\n  // Company and branch ids are sent as headers, as strings (see List Companies\n  // and List Branches).\n  headers: { companyId: '1', branchId: '1' },\n});"
     },
     "Initiate ZataPay Debit": {
-      "description": "Starts a ZataPay bank debit payment.",
-      "code": "// Initiate a debit payment through ZataPay.\nrequest('POST', 'zatapay/debit-initiate', {\n  body: {\n    amount: $.data.amount,\n    bankCode: $.data.bankCode, // see the supported banks list\n    accountNumber: $.data.accountNumber,\n    narration: 'Invoice payment',\n    reference: $.data.reference, // your unique reference\n  },\n  headers: {\n    companyId: $.data.companyId,\n    branchId: $.data.branchId,\n  },\n});"
+      "description": "Asks a customer to pay from their bank or mobile money account.",
+      "code": "// Start a ZataPay debit. Keep external_reference from the response: poll it\n// with Get Payment Status, then send it as transactionExternalReference on the\n// sale.\nrequest('POST', 'zatapay/debit-initiate', {\n  body: {\n    amount: 11800, // at least 50\n    account: $.data.accountNumber,\n    bic: $.data.bankBic, // see get('zatapay/banks')\n    account_name: $.data.accountName,\n  },\n  // Company and branch ids are sent as headers, as strings (see List Companies\n  // and List Branches).\n  headers: { companyId: '1', branchId: '1' },\n});"
+    },
+    "Add Rental Property": {
+      "description": "Adds a property to the property management (v3) API.",
+      "code": "// Add a rental property. The v3 APIs sit beside v1: '../v3/...' reaches them\n// from a credential whose apiVersion is v1. Their headers are named differently.\nrequest('POST', '../v3/estate/properties', {\n  body: {\n    name: $.data.propertyName, // e.g. 'Kimihurura Apartments'\n    type: 'residential',\n    price: '450000.00', // a string\n    isAvailable: true,\n  },\n  headers: { 'X-Company-Id': '1', 'X-Branch-Id': '1' },\n});"
     }
   },
   "SEARCH": {
     "List Transactions": {
       "description": "Lists sales transactions, page by page.",
-      "code": "// List transactions for a company branch.\nget('transaction', {\n  query: { page: 1, perPage: 50 },\n  headers: {\n    companyId: $.data.companyId,\n    branchId: $.data.branchId,\n  },\n});"
+      "code": "// List a branch's transactions for a period.\nget('transaction', {\n  query: { fromDate: '2024-01-01', toDate: '2024-01-31', page: 1, perPage: 50 },\n  // Company and branch ids are sent as headers, as strings (see List Companies\n  // and List Branches).\n  headers: { companyId: '1', branchId: '1' },\n});"
     },
     "Get Transaction": {
       "description": "Gets one transaction by id.",
-      "code": "// Fetch one transaction.\nget(`transaction/${$.data.transactionId}`, {\n  headers: {\n    companyId: $.data.companyId,\n    branchId: $.data.branchId,\n  },\n});"
+      "code": "// Fetch one transaction with its lines and tax split (an example id; usually\n// from $.data).\nget('transaction/1001', {\n  // Company and branch ids are sent as headers, as strings (see List Companies\n  // and List Branches).\n  headers: { companyId: '1', branchId: '1' },\n});"
+    },
+    "Get VAT Report": {
+      "description": "Gets sales, VAT and exempt totals for a period.",
+      "code": "// Summarise a month's VAT, with one row per day under report.\nget('company/tax-report', {\n  query: { startDate: '2024-01-01', endDate: '2024-01-31', groupBy: 'day' },\n  // Company and branch ids are sent as headers, as strings (see List Companies\n  // and List Branches).\n  headers: { companyId: '1', branchId: '1' },\n});"
     },
     "Get Payment Status": {
-      "description": "Checks the status of a ZataPay payment by reference.",
-      "code": "// Check a ZataPay payment's status.\nget('zatapay/payment-status', {\n  query: { reference: $.data.reference },\n  headers: {\n    companyId: $.data.companyId,\n    branchId: $.data.branchId,\n  },\n});"
+      "description": "Checks the status of a ZataPay debit by its reference.",
+      "code": "// Check a ZataPay debit, by the external_reference that Initiate ZataPay Debit\n// returned (an example one; usually from $.data).\nget('zatapay/payment-status', {\n  query: { external_reference: 'pos-0d6b1c52-7f0e-4a55-9d0b-3f5f0c1a0401' },\n  // Company and branch ids are sent as headers, as strings (see List Companies\n  // and List Branches).\n  headers: { companyId: '1', branchId: '1' },\n});"
     },
     "List POS Products": {
       "description": "Lists products available for sale at the point of sale.",
-      "code": "// List products in inventory.\nget('product/pos', {\n  headers: {\n    companyId: $.data.companyId,\n    branchId: $.data.branchId,\n  },\n});"
+      "code": "// List products in stock, one row per batch, with price and tax.\nget('product/pos', {\n  query: { page: 1, perPage: 50 },\n  // Company and branch ids are sent as headers, as strings (see List Companies\n  // and List Branches).\n  headers: { companyId: '1', branchId: '1' },\n});"
     },
     "List Payment Modes": {
       "description": "Lists payment method ids to use in sale transactions.",
       "code": "// Look up payment method ids.\nget('data/payment-mode');"
+    },
+    "List Companies": {
+      "description": "Lists the companies your token can act for.",
+      "code": "// Find the id to send as the companyId header.\nget('company');"
+    },
+    "List Branches": {
+      "description": "Lists a company's branches.",
+      "code": "// Find the id to send as the branchId header.\nget('company/branch', {\n  headers: { companyId: '1' },\n});"
+    },
+    "List Insurances": {
+      "description": "Lists the insurances a branch accepts.",
+      "code": "// Look up insurance ids for registering a patient.\nget('insurance', {\n  // Company and branch ids are sent as headers, as strings (see List Companies\n  // and List Branches).\n  headers: { companyId: '1', branchId: '1' },\n});"
+    },
+    "List Restaurant Orders": {
+      "description": "Lists a restaurant's orders from the hospitality (v3) API.",
+      "code": "// Find the branch's dine profile, then list its pending orders. '../v3/...'\n// reaches the v3 APIs from a credential whose apiVersion is v1.\nget('../v3/dine/profile', {\n  headers: { 'X-Company-Id': '1', 'X-Branch-Id': '1' },\n});\nget(state => `../v3/dine/orders/${state.data.data.id}`, {\n  query: { status: 'pending', perPage: 50 },\n  headers: { 'X-Company-Id': '1', 'X-Branch-Id': '1' },\n});"
     }
   }
 }

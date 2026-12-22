@@ -35,6 +35,10 @@
     "Register Trade Item": {
       "description": "Creates a trade item (a manufacturer's branded product) and links it to a registered manufacturer.",
       "code": "// Register a trade item and link it to its manufacturer.\n// PUT creates the trade item; include its id to update one in place.\n// The values below are examples; usually they come from $.data.\nput('/tradeItems', {\n  // The manufacturer is found by id, else by code; it must be registered.\n  manufacturer: { code: 'CIPLA' },\n  // GTIN-8, 12, 13 or 14 with a valid check digit.\n  gtin: '04012344',\n  classifications: [\n    {\n      classificationSystem: 'UNSPSC',\n      classificationId: '51101500',\n    },\n  ],\n});"
+    },
+    "Send Stock to Another Facility": {
+      "description": "Transfers stock from one facility to a partner facility, without a prior request.",
+      "code": "// Send surplus stock to another facility. OpenLMIS issues the stock, creates the\n// order and opens its proof of delivery; if any line is short, nothing is saved.\n// Valid receivers: get('/transfers/partners', { query: { facilityId, programId, direction: 'SEND' } }).\n// (Example ids; usually from $.data.)\npost('/transfers/send', {\n  programId: '418bdc1d-c303-4bd0-b2d3-d8901150a983',\n  supplyingFacilityId: 'a6799d64-d10d-4011-b8c2-0e4d4a3f0001',\n  receivingFacilityId: 'e6799d64-d10d-4011-b8c2-0e4d4a3f0000',\n  notes: 'Surplus before expiry',\n  lineItems: [\n    {\n      orderable: { id: 'cd9e1412-8703-40e1-8b3c-0e4d4a3f0100', versionNumber: 1 },\n      quantity: 40, // in packs\n    },\n  ],\n});"
     }
   },
   "SEARCH": {

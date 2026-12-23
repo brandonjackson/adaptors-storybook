@@ -3,9 +3,9 @@
   "source": "https://raw.githubusercontent.com/brandonjackson/openfn-mocker/main/coverage.json",
   "totals": {
     "systems": 68,
-    "specOperations": 21213,
-    "exercised": 787,
-    "percent": 3.7
+    "specOperations": 21233,
+    "exercised": 834,
+    "percent": 3.9
   },
   "adaptors": {
     "asana": {
@@ -100,7 +100,7 @@
     },
     "claude": {
       "system": "claude",
-      "specOperations": 500,
+      "specOperations": 511,
       "exercised": 1,
       "percent": 0.2,
       "routes": 1,
@@ -701,12 +701,12 @@
     "openhim": {
       "system": "openhim",
       "specOperations": 97,
-      "exercised": 18,
-      "percent": 18.6,
-      "routes": 18,
-      "verified": 18,
+      "exercised": 57,
+      "percent": 58.8,
+      "routes": 57,
+      "verified": 57,
       "counts": {
-        "conforming": 18,
+        "conforming": 57,
         "deviating": 0,
         "unchecked": 0,
         "failing": 0,
@@ -730,13 +730,13 @@
     },
     "openlmis": {
       "system": "openlmis",
-      "specOperations": 491,
-      "exercised": 46,
-      "percent": 9.4,
-      "routes": 48,
-      "verified": 46,
+      "specOperations": 500,
+      "exercised": 54,
+      "percent": 10.8,
+      "routes": 56,
+      "verified": 54,
       "counts": {
-        "conforming": 42,
+        "conforming": 50,
         "deviating": 4,
         "unchecked": 0,
         "failing": 0,

@@ -11,6 +11,26 @@
     "Rerun Failed Transactions": {
       "description": "Creates a rerun task for a list of transactions, e.g. after an upstream outage is fixed.",
       "code": "// Queue transactions to be rerun through their channels.\ncreateTask({\n  // Ids of the transactions to rerun (e.g. from getTransactions).\n  tids: $.data.failedTransactionIds,\n  // How many to rerun at once.\n  batchSize: 5,\n  // Start the task immediately.\n  paused: false,\n});"
+    },
+    "Rerun All Failed Transactions": {
+      "description": "Queues a rerun of every transaction that matches a filter, e.g. a channel's failures after an outage.",
+      "code": "// Rerun every failed transaction of one channel, without listing ids.\nhttp.post('/bulkrerun', {\n  // The same filters getTransactions takes, as an object.\n  filters: {\n    status: 'Failed',\n    // Channel id (an example id; usually from $.data).\n    channelID: '6368616e2d64686973320000',\n  },\n  // How many to rerun at once.\n  batchSize: 5,\n  // true creates the task paused, to start it later.\n  pauseQueue: false,\n});"
+    },
+    "Send Encounter": {
+      "description": "Sends an encounter through OpenHIM to the mediator behind the /chw/encounter channel.",
+      "code": "// Send a CHW encounter. This calls a channel, not the admin API, so OpenHIM\n// needs a channel whose URL pattern matches /chw/encounter.\ncreateEncounter({\n  patientId: $.data.patientId,\n  encounterType: 'home-visit',\n  observations: [{ code: 'temp', value: 37.2 }],\n});"
+    },
+    "Create Role": {
+      "description": "Creates a role that can see one channel and its transactions, e.g. for a district team.",
+      "code": "// Create a role limited to one channel.\nhttp.post(\n  '/roles',\n  {\n    // Must not match an existing clientID.\n    name: 'district-viewer',\n    permissions: {\n      // Channel ids (example ids; usually from $.data).\n      'channel-view-specified': ['6368616e2d64686973320000'],\n      'transaction-view-specified': ['6368616e2d64686973320000'],\n    },\n  },\n  // OpenHIM confirms with plain text, not JSON.\n  { parseAs: 'text' }\n);"
+    },
+    "Create Contact Group": {
+      "description": "Creates a group of people that channel alerts notify by email or SMS.",
+      "code": "// Create a group that channel alerts can notify.\nhttp.post(\n  '/groups',\n  {\n    group: 'District Health Officers',\n    users: [\n      // maxAlerts: 'no max', '1 per hour' or '1 per day'.\n      { user: 'dho@example.org', method: 'email', maxAlerts: '1 per day' },\n    ],\n  },\n  // OpenHIM confirms with plain text, not JSON.\n  { parseAs: 'text' }\n);"
+    },
+    "Register Mediator": {
+      "description": "Registers a mediator, or updates it when the version is newer, so OpenHIM lists it and can route to it.",
+      "code": "// Register an OpenFn webhook as an OpenHIM mediator.\nhttp.post(\n  '/mediators',\n  {\n    urn: 'urn:mediator:openfn-facility-sync',\n    // x.y.z. Registering the same version again changes nothing.\n    version: '1.0.0',\n    name: 'OpenFn Facility Sync',\n    // A new mediator needs at least one endpoint.\n    endpoints: [\n      {\n        name: 'OpenFn webhook',\n        host: 'app.openfn.org',\n        port: 443,\n        path: '/i/your-webhook-id',\n        type: 'http',\n        secured: true,\n        primary: true,\n      },\n    ],\n  },\n  // OpenHIM confirms with plain text, not JSON.\n  { parseAs: 'text' }\n);"
     }
   },
   "SEARCH": {
@@ -19,8 +39,8 @@
       "code": "// Get the most recent failed transactions.\ngetTransactions({\n  filterLimit: 50,\n  filterPage: 0,\n  // Filters are a JSON string.\n  filters: JSON.stringify({ status: 'Failed' }),\n});"
     },
     "Get Transaction": {
-      "description": "Fetches a single transaction by its id.",
-      "code": "// Get one transaction by id.\ngetTransactions({ transactionId: $.data.transactionId });"
+      "description": "Fetches a single transaction by its id, with its request and response bodies.",
+      "code": "// Get one transaction by id.\ngetTransactions({\n  // (Example id; usually from $.data.)\n  transactionId: '74786e2d3100000000000000',\n});"
     },
     "List Channels": {
       "description": "Lists all channels configured in OpenHIM, or one channel by id.",
@@ -33,6 +53,26 @@
     "Get Rerun Tasks": {
       "description": "Lists rerun tasks and their progress.",
       "code": "// List rerun tasks.\ngetTasks({\n  filterLimit: 10,\n  filterPage: 0,\n  filters: '{}',\n});"
+    },
+    "Get Daily Transaction Metrics": {
+      "description": "Gets transaction counts and response times per day, e.g. for a monitoring report.",
+      "code": "// Totals per day: total, successful, failed, avgResp (ms) and more.\n// Use hour, day, week, month or year; add /channels for a row per channel.\nhttp.get('/metrics/timeseries/day', {\n  // Both dates are required.\n  query: {\n    startDate: '2024-03-01T00:00:00Z',\n    endDate: '2024-03-31T23:59:59Z',\n  },\n});"
+    },
+    "List Audit Records": {
+      "description": "Lists ATNA audit records: who accessed which patient data, and when.",
+      "code": "// Get the 50 most recent audit records.\nhttp.get('/audits', {\n  query: {\n    filterLimit: 50,\n    filterPage: 0,\n    // 'full' adds the participants and the raw ATNA message.\n    filterRepresentation: 'full',\n  },\n});"
+    },
+    "Check Heartbeat": {
+      "description": "Checks that OpenHIM and its mediators are up, e.g. from a scheduled health check.",
+      "code": "// master is OpenHIM's uptime in seconds. A mediator is null when it has not\n// sent a heartbeat within the last minute.\nhttp.get('/heartbeat');\n\nfn(state => {\n  const down = Object.entries(state.data.mediators ?? {})\n    .filter(([, uptime]) => uptime === null)\n    .map(([urn]) => urn);\n  return { ...state, down };\n});"
+    },
+    "Get Server Version": {
+      "description": "Reads the OpenHIM core version and the server's timezone.",
+      "code": "// Returns { currentCoreVersion, serverTimezone }.\nhttp.get('/about');"
+    },
+    "Export Configuration": {
+      "description": "Exports channels, clients, mediators, users and contact groups, e.g. for a backup or to copy them to another server.",
+      "code": "// Export the whole configuration as one document. It includes password hashes\n// and the keystore, so store it as a secret.\nhttp.get('/metadata');\n\n// To import, POST the document itself (not the array) to /metadata:\n// http.post('/metadata', $.data[0]);"
     }
   }
 }

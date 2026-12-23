@@ -105,6 +105,10 @@
     "List Lots": {
       "description": "Finds lots (batches) of a product or trade item, optionally by lot code or expiry window.",
       "code": "// Find the lots of one product that are still good after a date.\n// Filter by orderableId or tradeItemId, not both (400). lotCode matches any\n// part, ignoring case; exactCode matches whole; the expiry window is inclusive.\nget('/lots', {\n  query: {\n    // Orderable (product) UUID (an example id; usually from $.data).\n    orderableId: 'cd9e1412-8703-40e1-8b3c-0e4d4a3f0100',\n    expirationDateFrom: '2027-06-01', // YYYY-MM-DD\n    size: 50,\n  },\n});"
+    },
+    "List Forecasts Waiting For Approval": {
+      "description": "Lists a program's vaccine forecasts that are authorized and waiting for the user's approval.",
+      "code": "// Vaccine forecasts waiting at a supervisory node where you may approve them.\n// Results leave out line items; get('/forecasts/{id}') has them. Then:\n// post('/forecasts/{id}/approve', {}), or post('/forecasts/{id}/reject', {\n//   rejectionReasonIds: ['...'], generalComments: '...' }).\nget('/forecasts/forApproval', {\n  query: {\n    // Program UUID (an example id; usually from $.data).\n    programId: '10845cb9-d365-4aaa-badd-b4fa39c6a26a',\n    size: 50,\n  },\n});"
     }
   }
 }

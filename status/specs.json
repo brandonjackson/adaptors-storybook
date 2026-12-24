@@ -1,7 +1,7 @@
 {
   "$comment": "Synced from openfn-api-specs by `node tools/sync-coverage.mjs`; do not edit by hand.",
   "source": "https://raw.githubusercontent.com/brandonjackson/openfn-api-specs/main/specs/adaptors/manifest.json",
-  "dataUpdatedAt": "2026-12-23",
+  "dataUpdatedAt": "2026-12-24",
   "adaptors": {
     "arcgis": {
       "hasOpenapi": true,
@@ -79,7 +79,7 @@
       "operations": 49,
       "resourceGroups": 8,
       "capturedAt": "2026-12-12",
-      "lastCheckedAt": "2026-12-23"
+      "lastCheckedAt": "2026-12-24"
     },
     "browserless": {
       "hasOpenapi": true,
@@ -91,8 +91,8 @@
       "completenessReason": null,
       "operations": 110,
       "resourceGroups": 18,
-      "capturedAt": "2026-12-23",
-      "lastCheckedAt": "2026-12-23"
+      "capturedAt": "2026-12-24",
+      "lastCheckedAt": "2026-12-24"
     },
     "cartodb": {
       "hasOpenapi": true,
@@ -117,8 +117,8 @@
       "completenessReason": null,
       "operations": 437,
       "resourceGroups": 47,
-      "capturedAt": "2026-12-23",
-      "lastCheckedAt": "2026-12-23"
+      "capturedAt": "2026-12-24",
+      "lastCheckedAt": "2026-12-24"
     },
     "cht": {
       "hasOpenapi": true,
@@ -378,7 +378,7 @@
       "operations": 92,
       "resourceGroups": 23,
       "capturedAt": "2026-12-19",
-      "lastCheckedAt": "2026-12-23"
+      "lastCheckedAt": "2026-12-24"
     },
     "ghana-bdr": {
       "hasOpenapi": true,
@@ -417,7 +417,7 @@
       "operations": 91,
       "resourceGroups": 15,
       "capturedAt": "2026-12-10",
-      "lastCheckedAt": "2026-12-23"
+      "lastCheckedAt": "2026-12-24"
     },
     "godata": {
       "hasOpenapi": true,
@@ -443,7 +443,7 @@
       "operations": 68,
       "resourceGroups": 14,
       "capturedAt": "2026-12-16",
-      "lastCheckedAt": "2026-12-23"
+      "lastCheckedAt": "2026-12-24"
     },
     "googlehealthcare": {
       "hasOpenapi": true,
@@ -455,8 +455,8 @@
       "completenessReason": null,
       "operations": 154,
       "resourceGroups": 24,
-      "capturedAt": "2026-12-10",
-      "lastCheckedAt": "2026-12-23"
+      "capturedAt": "2026-12-24",
+      "lastCheckedAt": "2026-12-24"
     },
     "googlesheets": {
       "hasOpenapi": true,
@@ -469,7 +469,7 @@
       "operations": 17,
       "resourceGroups": 4,
       "capturedAt": "2026-12-18",
-      "lastCheckedAt": "2026-12-23"
+      "lastCheckedAt": "2026-12-24"
     },
     "hive": {
       "hasOpenapi": true,
@@ -638,7 +638,7 @@
       "operations": 411,
       "resourceGroups": 60,
       "capturedAt": "2026-12-22",
-      "lastCheckedAt": "2026-12-23"
+      "lastCheckedAt": "2026-12-24"
     },
     "maximo": {
       "hasOpenapi": true,
@@ -858,8 +858,8 @@
       "completenessReason": null,
       "operations": 1602,
       "resourceGroups": 29,
-      "capturedAt": "2026-12-20",
-      "lastCheckedAt": "2026-12-23"
+      "capturedAt": "2026-12-24",
+      "lastCheckedAt": "2026-12-24"
     },
     "odk": {
       "hasOpenapi": true,
@@ -989,7 +989,7 @@
       "operations": 718,
       "resourceGroups": 136,
       "capturedAt": "2026-12-02",
-      "lastCheckedAt": "2026-12-23"
+      "lastCheckedAt": "2026-12-24"
     },
     "openspp": {
       "hasOpenapi": true,
@@ -1171,7 +1171,7 @@
       "operations": 47,
       "resourceGroups": 11,
       "capturedAt": "2026-11-28",
-      "lastCheckedAt": "2026-12-14"
+      "lastCheckedAt": "2026-12-24"
     },
     "sftp": {
       "hasOpenapi": true,

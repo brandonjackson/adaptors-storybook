@@ -2,15 +2,15 @@
   "CREATE": {
     "Add Note to Subscriber": {
       "description": "Adds a new note to an existing subscriber.",
-      "code": "// Add a note to an existing subscriber.\n// The subscriber can be identified by email address or its MD5 hash.\npost(`/lists/${$.configuration.listId}/members/${$.data.email}/notes`, {\n  note: `Attended the nutrition workshop on ${$.data.eventDate}.`,\n});"
+      "code": "// Add a note to an existing subscriber.\n// The subscriber is identified by the MD5 hash of their lowercased email.\n// (Example ids; in a workflow, build the path from state:\n//  state => `/lists/${state.data.listId}/members/${md5(state.data.email.toLowerCase())}/notes`)\npost(`/lists/list_seed01/members/${md5('amina@example.org')}/notes`, {\n  note: 'Attended the nutrition workshop on 12 March.',\n});"
     },
     "Add/Update Subscriber": {
       "description": "Add a new subscriber or update an existing one.",
-      "code": "// Add or update one or more subscribers on a list.\nupsertMembers({\n  // The Mailchimp audience (list) id.\n  listId: $.configuration.listId,\n  // Array of users to upsert.\n  users: [\n    {\n      email: $.data.email,\n      status: 'subscribed',\n      mergeFields: { FNAME: $.data.firstName, LNAME: $.data.lastName },\n    },\n  ],\n});"
+      "code": "// Add or update one or more subscribers on an audience (up to 500 at a time).\nupsertMembers({\n  // The audience (list) id. Ids and emails here are examples; they usually come from $.data.\n  listId: 'list_seed01',\n  users: [\n    {\n      email: 'amina@example.org',\n      status: 'subscribed',\n      mergeFields: { FNAME: 'Amina', LNAME: 'Odhiambo' },\n    },\n  ],\n});"
     },
     "Archive Subscriber": {
       "description": "Archives an existing subscriber.",
-      "code": "// Archive a single subscriber by email.\narchiveMember({\n  listId: $.configuration.listId,\n  // Members are addressed by the MD5 hash of the lowercased email.\n  subscriberHash: md5($.data.email.toLowerCase()),\n});"
+      "code": "// Archive a subscriber. They leave the audience but can be added back later.\narchiveMember({\n  // The audience (list) id. Ids and emails here are examples; they usually come from $.data.\n  listId: 'list_seed01',\n  // The MD5 hash of the lowercased email. For an email in the input, use\n  // subscriberHash: state => md5(state.data.email.toLowerCase())\n  subscriberHash: md5('old.contact@example.org'),\n});"
     },
     "Create Audience": {
       "description": "Creates a new audience in your MailChimp account.",
@@ -18,65 +18,113 @@
     },
     "Create Campaign": {
       "description": "Creates a campaign draft.",
-      "code": "// Create a draft email campaign for an audience.\npost('/campaigns', {\n  type: 'regular',\n  recipients: {\n    list_id: $.configuration.listId,\n  },\n  settings: {\n    subject_line: 'Vaccination days this month',\n    title: `Vaccination reminder ${$.data.month}`,\n    from_name: 'Example Health Foundation',\n    reply_to: 'updates@example.org',\n  },\n});"
+      "code": "// Create a draft email campaign for an audience.\npost('/campaigns', {\n  type: 'regular',\n  recipients: {\n    list_id: 'list_seed01', // example audience id\n  },\n  settings: {\n    subject_line: 'Vaccination days this month',\n    title: 'Vaccination reminder, March',\n    from_name: 'Example Health Foundation',\n    reply_to: 'updates@example.org',\n  },\n});"
     },
     "Create Custom Event": {
       "description": "Creates a custom event for an existing subscriber.",
-      "code": "// Record a custom event for a subscriber (can trigger automations).\npost(`/lists/${$.configuration.listId}/members/${$.data.email}/events`, {\n  // Event name, 2-30 characters.\n  name: 'completed_training',\n  // Optional string properties.\n  properties: {\n    course: $.data.courseName,\n  },\n});"
+      "code": "// Record a custom event for a subscriber (can trigger automations).\n// This path accepts the subscriber's email address as well as its MD5 hash.\nrequest('POST', '/lists/list_seed01/members/amina@example.org/events', {\n  body: {\n    // Event name, 2-30 characters.\n    name: 'completed_training',\n    // Optional string properties.\n    properties: { course: 'Cold chain basics' },\n  },\n});"
     },
     "Create Tag": {
       "description": "Creates a new tag.",
-      "code": "// Create a new tag (a static segment) on an audience.\npost(`/lists/${$.configuration.listId}/segments`, {\n  name: 'Malaria programme',\n  // Emails to tag straight away; pass [] to create an empty tag.\n  static_segment: [$.data.email],\n});"
+      "code": "// Create a new tag (a static segment) on an audience.\npost('/lists/list_seed01/segments', {\n  name: 'Nutrition workshop',\n  // Emails to tag straight away; pass [] to create an empty tag.\n  // Only people already in the audience are tagged.\n  static_segment: ['amina@example.org'],\n});"
     },
     "Permanently Delete Member": {
       "description": "Deletes all personally identifiable information related to a member.",
-      "code": "// Permanently delete a member (cannot be undone; member can't be re-subscribed).\ndeleteMember({\n  listId: $.configuration.listId,\n  // Members are addressed by the MD5 hash of the lowercased email.\n  subscriberHash: md5($.data.email.toLowerCase()),\n});"
+      "code": "// Permanently delete a member (cannot be undone, and the email can't be\n// added back through the API; use archiveMember() to remove them reversibly).\ndeleteMember({\n  // The audience (list) id. Ids and emails here are examples; they usually come from $.data.\n  listId: 'list_seed01',\n  // The MD5 hash of the lowercased email. For an email in the input, use\n  // subscriberHash: state => md5(state.data.email.toLowerCase())\n  subscriberHash: md5('test.contact@example.org'),\n});"
     },
     "Remove Subscriber from Tag": {
       "description": "Removes a subscriber from a tag within an audience.",
-      "code": "// Remove a tag from a subscriber by marking the tag as inactive.\nupdateMemberTags({\n  listId: $.configuration.listId,\n  // Members are addressed by the MD5 hash of the lowercased email.\n  subscriberHash: md5($.data.email.toLowerCase()),\n  tags: [\n    { name: $.data.tagName, status: 'inactive' },\n  ],\n});"
+      "code": "// Remove a tag from a subscriber by marking the tag as inactive.\nupdateMemberTags({\n  // The audience (list) id. Ids and emails here are examples; they usually come from $.data.\n  listId: 'list_seed01',\n  // The MD5 hash of the lowercased email. For an email in the input, use\n  // subscriberHash: state => md5(state.data.email.toLowerCase())\n  subscriberHash: md5('amina@example.org'),\n  tags: [{ name: 'Volunteers', status: 'inactive' }],\n});"
     },
     "Unsubscribe or Delete Contact": {
       "description": "Unsubscribe or delete a contact by email address.",
-      "code": "// Unsubscribe a member (set status to 'unsubscribed').\nupdateMember({\n  listId: $.configuration.listId,\n  // Members are addressed by the MD5 hash of the lowercased email.\n  subscriberHash: md5($.data.email.toLowerCase()),\n  // Fields to change go under member.\n  member: { status: 'unsubscribed' },\n});"
+      "code": "// Unsubscribe a member (set status to 'unsubscribed').\nupdateMember({\n  // The audience (list) id. Ids and emails here are examples; they usually come from $.data.\n  listId: 'list_seed01',\n  // The MD5 hash of the lowercased email. For an email in the input, use\n  // subscriberHash: state => md5(state.data.email.toLowerCase())\n  subscriberHash: md5('amina@example.org'),\n  // Fields to change go under member.\n  member: { status: 'unsubscribed' },\n});"
     },
     "API Request (Beta)": {
       "description": "Raw HTTP request with authentication.",
       "code": "// Make an arbitrary request to the Mailchimp API.\n// Path is relative to https://{dc}.api.mailchimp.com/3.0\nrequest('GET', '/ping');"
+    },
+    "Send Campaign": {
+      "description": "Writes the content of a draft campaign and sends it.",
+      "code": "// Write the content of a draft campaign, then send it to its audience.\nrequest('PUT', '/campaigns/camp_draft/content', {\n  body: {\n    html: '<h1>Opening hours</h1><p>Clinics open at 08:00 in March.</p>',\n  },\n});\n\n// Sending can't be undone. Mailchimp answers 400 if the campaign isn't ready;\n// GET /campaigns/{id}/send-checklist says why.\npost('/campaigns/camp_draft/actions/send');"
+    },
+    "Bulk Update With A Batch": {
+      "description": "Queues many API calls to run in the background.",
+      "code": "// Run many API calls in the background. Use this for more than 500 members, or\n// for calls that have no bulk version, like adding notes.\nstartBatch({\n  operations: [\n    { email: 'amina@example.org', note: 'Trained in March' },\n    { email: 'ada@example.com', note: 'Trained in April' },\n  ].map(({ email, note }) => ({\n    method: 'POST',\n    path: `/lists/list_seed01/members/${md5(email)}/notes`,\n    // The body of each call is a JSON string.\n    body: JSON.stringify({ note }),\n  })),\n});\n// state.data.id is the batch id: get(`/batches/${id}`) shows its progress."
+    },
+    "Notify OpenFn When Batches Finish": {
+      "description": "Registers a webhook that is called when a batch finishes.",
+      "code": "// Have Mailchimp call an OpenFn webhook trigger each time a batch finishes.\npost('/batch-webhooks', { url: 'https://app.openfn.org/i/your-webhook-id' });"
+    },
+    "Trigger Customer Journey": {
+      "description": "Triggers a step of a customer journey for one contact.",
+      "code": "// Start a contact at the API trigger step of a customer journey.\n// The journey and step ids are in the URL Mailchimp shows on that step.\npost('/customer-journeys/journeys/1001/steps/2001/actions/trigger', {\n  email_address: 'amina@example.org',\n});"
+    },
+    "Start Automation For Subscriber": {
+      "description": "Starts a classic automation for one subscriber.",
+      "code": "// Add a subscriber to the queue of a classic automation's email.\n// The automation must use the \"API 3.0\" trigger. (Example ids: list them with\n// get('/automations') and get('/automations/{id}/emails').)\npost('/automations/auto_welc1/emails/aemail_001/queue', {\n  email_address: 'amina@example.org',\n});"
+    },
+    "Create Template": {
+      "description": "Creates an email template from HTML.",
+      "code": "// Save an HTML email template for later campaigns.\npost('/templates', {\n  name: 'Clinic notice',\n  // mc:edit marks a section that a campaign can fill in.\n  html: '<h1>Clinic notice</h1><div mc:edit=\"body\">Your message</div>',\n});"
+    },
+    "Upload File": {
+      "description": "Uploads a file to the Mailchimp file manager.",
+      "code": "// Upload a file to the file manager, to link or embed in campaigns.\n// The response has its public URL in state.data.full_size_url.\npost('/file-manager/files', {\n  name: 'vaccination-days.csv',\n  // The file's contents, base64-encoded.\n  file_data: 'ZGF5LGNsaW5pYwoyMDI2LTAzLTEyLEtpc3VtdQo=',\n});"
+    },
+    "Record Order": {
+      "description": "Records an e-commerce order and its customer.",
+      "code": "// Record a purchase against a store, so it counts in campaign revenue and\n// customer segments. The store and product must exist already.\npost('/ecommerce/stores/store_001/orders', {\n  id: 'order_1042',\n  // An existing customer needs only an id; a new one is created from these fields.\n  customer: {\n    id: 'cust_1042',\n    email_address: 'samuel@example.org',\n    opt_in_status: false,\n    first_name: 'Samuel',\n  },\n  currency_code: 'KES',\n  order_total: 1300,\n  lines: [\n    {\n      id: '1',\n      product_id: 'net_001',\n      product_variant_id: 'net_001_std',\n      quantity: 2,\n      price: 650,\n    },\n  ],\n});"
     }
   },
   "SEARCH": {
     "Campaign Report": {
       "description": "Get report details for a specific sent campaign.",
-      "code": "// Fetch the summary report for a campaign.\nget(`/reports/${$.data.campaignId}`);"
+      "code": "// Fetch the summary report (opens, clicks, bounces) for a sent campaign.\n// (Example id; usually from $.data, or from get('/reports').)\nget('/reports/camp_sent1');"
     },
     "Click Report": {
       "description": "Get report details for specific link clicks.",
-      "code": "// Fetch click-detail report for a campaign.\nget(`/reports/${$.data.campaignId}/click-details`);"
+      "code": "// Fetch clicks per link for a sent campaign. (Example id; usually from $.data.)\nget('/reports/camp_sent1/click-details', { count: 100 });"
     },
     "Find a Campaign": {
       "description": "Finds an existing campaign.",
-      "code": "// Fetch a single campaign by id.\nget(`/campaigns/${$.data.campaignId}`);"
+      "code": "// Fetch a single campaign by id. (Example id; usually from $.data.)\nget('/campaigns/camp_sent1');"
     },
     "Find a Subscriber": {
       "description": "Searches for a subscriber on your MailChimp audience.",
-      "code": "// Search every audience for a subscriber matching this email.\nget('/search-members', { query: $.data.email });"
+      "code": "// Search every audience for a subscriber matching this email.\n// Matches are in state.data.exact_matches.members.\nget('/search-members', { query: 'amina@example.org' });"
     },
     "Find Customer": {
       "description": "Finds a customer by email address.",
-      "code": "// List a store's e-commerce customers filtered by email address.\n// Matches are in state.data.customers.\nget(`/ecommerce/stores/${$.data.storeId}/customers`, {\n  email_address: $.data.email,\n});"
+      "code": "// List a store's e-commerce customers filtered by email address.\n// Matches are in state.data.customers.\nget('/ecommerce/stores/store_001/customers', {\n  email_address: 'amina@example.org',\n});"
     },
     "Find or Create Campaign": {
       "description": "Finds an existing campaign.",
-      "code": "// Keep the incoming record: get() below replaces state.data.\nfn(state => ({ ...state, input: state.data }));\n\n// Search campaigns by title or subject.\nget('/search-campaigns', { query: $.data.campaignTitle });\n\n// If nothing matched, create a draft campaign with that title.\nfnIf(\n  state => !state.data.results?.length,\n  post('/campaigns', {\n    type: 'regular',\n    recipients: { list_id: $.configuration.listId },\n    settings: {\n      title: $.input.campaignTitle,\n      subject_line: $.input.campaignTitle,\n      from_name: 'Example Health Foundation',\n      reply_to: 'updates@example.org',\n    },\n  })\n);"
+      "code": "// Search campaigns by title or subject.\nget('/search-campaigns', { query: 'Vaccination reminder, June' });\n\n// If nothing matched, create a draft campaign with that title.\nfnIf(\n  state => !state.data.results?.length,\n  post('/campaigns', {\n    type: 'regular',\n    recipients: { list_id: 'list_seed01' },\n    settings: {\n      title: 'Vaccination reminder, June',\n      subject_line: 'Vaccination days in June',\n      from_name: 'Example Health Foundation',\n      reply_to: 'updates@example.org',\n    },\n  })\n);"
     },
     "Find or Create Subscriber": {
       "description": "Searches for a subscriber on your MailChimp audience.",
-      "code": "// Keep the incoming record: get() below replaces state.data.\nfn(state => ({ ...state, input: state.data }));\n\n// Look for the subscriber on the audience by email.\nget('/search-members', {\n  query: $.data.email,\n  list_id: $.configuration.listId,\n});\n\n// If there's no exact match, add them as a new subscriber.\nfnIf(\n  state => !state.data.exact_matches?.members?.length,\n  post(`/lists/${$.configuration.listId}/members`, {\n    email_address: $.input.email,\n    status: 'subscribed',\n    merge_fields: { FNAME: $.input.firstName, LNAME: $.input.lastName },\n  })\n);"
+      "code": "// Look for the subscriber on the audience by email.\nget('/search-members', {\n  query: 'samuel@example.org',\n  list_id: 'list_seed01',\n});\n\n// If there's no exact match, add them as a new subscriber.\nfnIf(\n  state => !state.data.exact_matches?.members?.length,\n  post('/lists/list_seed01/members', {\n    email_address: 'samuel@example.org',\n    status: 'subscribed',\n    merge_fields: { FNAME: 'Samuel', LNAME: 'Otieno' },\n  })\n);"
     },
     "Find Tag": {
       "description": "Find a tag.",
-      "code": "// Look up segments (tags) for a list.\nget(`/lists/${$.configuration.listId}/segments`, {\n  type: 'static',\n});"
+      "code": "// List an audience's tags (static segments) with how many members each has.\nget('/lists/list_seed01/segments', { type: 'static', count: 100 });"
+    },
+    "List Subscribers Changed Since": {
+      "description": "Lists the members of an audience changed since a date.",
+      "code": "// Fetch subscribers changed since a date, e.g. on a cron trigger.\nlistMembers({\n  listId: 'list_seed01',\n  sinceLastChanged: '2026-01-01T00:00:00Z',\n  // 10 are returned by default, 1000 at most; use offset for the next page.\n  count: 1000,\n  offset: 0,\n});"
+    },
+    "Get Account Details": {
+      "description": "Fetches the details of the connected Mailchimp account.",
+      "code": "// Fetch the account behind the API key: name, plan, time zone and\n// total number of subscribers.\nget('/');"
+    },
+    "List Landing Pages": {
+      "description": "Lists landing pages and their URLs.",
+      "code": "// List landing pages with their status and public URL.\nget('/landing-pages', { count: 100 });"
+    },
+    "Check Sending Domain": {
+      "description": "Checks whether a sending domain is verified.",
+      "code": "// Check that a domain is verified before sending campaigns from it.\n// See state.data.verified and state.data.authenticated.\nget('/verified-domains/example.org');"
     }
   }
 }

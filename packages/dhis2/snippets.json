@@ -22,11 +22,11 @@
     },
     "Upsert Organisation Unit By Code": {
       "description": "Syncs a facility from a master facility list, creating or updating the organisation unit matched by code.",
-      "code": "// Create or update a facility (organisation unit) matched by its code.\nupsert(\n  // 1) Metadata resource type.\n  'organisationUnits',\n  // 2) Query that uniquely identifies the record.\n  { filter: `code:eq:${$.data.facilityCode}` },\n  // 3) Full organisation unit payload.\n  {\n    code: $.data.facilityCode,\n    name: $.data.facilityName,\n    shortName: state => String(state.data.facilityName).slice(0, 50),\n    openingDate: $.data.openingDate, // e.g. '2020-01-01'\n    parent: { id: $.data.districtId },\n  }\n);"
+      "code": "// Create or update a facility (organisation unit) matched by its code.\nupsert(\n  // 1) Metadata resource type.\n  'organisationUnits',\n  // 2) Query that uniquely identifies the record.\n  { filter: `code:eq:${$.data.facilityCode}` },\n  // 3) Full organisation unit payload.\n  {\n    code: $.data.facilityCode,\n    name: $.data.facilityName,\n    shortName: state => String(state.data.facilityName).slice(0, 50),\n    openingDate: $.data.openingDate, // e.g. '2020-01-01T00:00:00.000'\n    parent: { id: $.data.districtId },\n  }\n);"
     },
     "Update Program Metadata": {
-      "description": "Replaces a program's metadata (PUT requires the full object).",
-      "code": "// Update a program. PUT replaces the object, so send all required fields.\nupdate(\n  // 1) Resource type.\n  'programs',\n  // 2) Program UID, e.g. from $.data.programId.\n  'IpHINAT79UW',\n  // 3) The full program object.\n  {\n    name: 'Malaria Case Surveillance',\n    shortName: 'Malaria CS',\n    programType: 'WITHOUT_REGISTRATION',\n  }\n);"
+      "description": "Renames a program. PUT replaces the whole object, so it reads the program first and sends it back changed.",
+      "code": "// PUT replaces the object, so read it first and send it all back.\n// ':owner' returns every property the program itself holds.\nget('programs/IpHINAT79UW', { fields: ':owner' }); // Child Programme\n\nupdate('programs', 'IpHINAT79UW', state => ({\n  ...state.data,\n  name: 'Child Health Programme',\n  shortName: 'Child Health',\n}));"
     },
     "Delete Tracked Entity": {
       "description": "Deletes a tracked entity, e.g. a duplicate registration.",
@@ -39,6 +39,30 @@
     "Update Tracked Entity Instance (DHIS2 2.40 And Earlier)": {
       "description": "Updates a registered person's attributes on a server that still runs the legacy tracker API (DHIS2 2.40 and earlier). PUT replaces the attributes, so send them all.",
       "code": "// DHIS2 2.40 and earlier: PUT /api/trackedEntityInstances/{uid}.\nupdate(\n  // 1) Resource type.\n  'trackedEntityInstances',\n  // 2) The tracked entity instance UID, e.g. from $.data.teiId.\n  'LcRd6Nyaq7T',\n  // 3) The full tracked entity instance.\n  {\n    trackedEntityType: 'nEenWmSyUEp',\n    orgUnit: 'DiszpKrYNg8',\n    attributes: [\n      { attribute: 'w75KJ2mc4zz', value: $.data.firstName },\n      { attribute: 'zDhUuAYrxNC', value: $.data.lastName },\n    ],\n  }\n);"
+    },
+    "Mark Data Set Complete": {
+      "description": "Marks a facility's monthly report as complete, so it counts in reporting rates.",
+      "code": "// Register a report as complete after submitting its data values.\ncreate('completeDataSetRegistrations', {\n  completeDataSetRegistrations: [\n    {\n      dataSet: 'pBOMPrpg1QX', // Mortality < 5 years\n      period: '202501',\n      organisationUnit: 'DiszpKrYNg8', // Ngelehun CHC\n      completed: true,\n    },\n  ],\n});"
+    },
+    "Import Tracker Data Asynchronously": {
+      "description": "Queues a large tracker import as a background job, then checks how far it has got.",
+      "code": "// Large batches: let DHIS2 import in the background.\ntracker.import(\n  'CREATE_AND_UPDATE',\n  { events: $.data.events },\n  { async: true, atomicMode: 'OBJECT' } // OBJECT: keep the valid records if some fail\n);\n\n// The answer carries a job ID: ask how far the import has got.\n// Once an entry says completed: true, tracker/jobs/{id}/report has the result.\nget(state => `tracker/jobs/${state.data.response.id}`);"
+    },
+    "Save Sync Cursor In Data Store": {
+      "description": "Remembers when the last sync ran in the DHIS2 data store, creating the key if it is new.",
+      "code": "// Save a value under a namespace and key (created or replaced).\nupdate('dataStore', 'facility-sync/last-run', {\n  finishedAt: new Date().toISOString(),\n});"
+    },
+    "Refresh Analytics Tables": {
+      "description": "Starts an analytics table rebuild so newly imported data shows up in dashboards.",
+      "code": "// Newly imported data appears in analytics only after the tables are rebuilt.\n// This is heavy: schedule it once after a bulk import, not after every record.\ncreate('resourceTables/analytics', {}, { lastYears: 2 });"
+    },
+    "Create Data Element": {
+      "description": "Creates an aggregate data element.",
+      "code": "// Create a data element that facilities report monthly.\ncreate('dataElements', {\n  name: 'Oral rehydration salts dispensed',\n  shortName: 'ORS dispensed',\n  valueType: 'INTEGER_ZERO_OR_POSITIVE',\n  domainType: 'AGGREGATE',\n  aggregationType: 'SUM',\n});"
+    },
+    "Import Metadata Bundle": {
+      "description": "Creates or updates several kinds of metadata in one request, e.g. a code list.",
+      "code": "// Import an option set together with its options.\n// importStrategy CREATE_AND_UPDATE makes the job safe to re-run.\ncreate(\n  'metadata',\n  {\n    optionSets: [\n      {\n        id: 'Vac1neStat1',\n        name: 'Vaccination status',\n        valueType: 'TEXT',\n        options: [{ id: 'VacStatFull' }, { id: 'VacStatPart' }],\n      },\n    ],\n    options: [\n      { id: 'VacStatFull', code: 'FULL', name: 'Fully vaccinated', optionSet: { id: 'Vac1neStat1' } },\n      { id: 'VacStatPart', code: 'PARTIAL', name: 'Partially vaccinated', optionSet: { id: 'Vac1neStat1' } },\n    ],\n  },\n  { importStrategy: 'CREATE_AND_UPDATE' }\n);"
     }
   },
   "SEARCH": {
@@ -85,6 +109,74 @@
     "List Enrollments (DHIS2 2.40 And Earlier)": {
       "description": "Lists the active enrollments in a program, on a server that still runs the legacy tracker API (DHIS2 2.40 and earlier).",
       "code": "// DHIS2 2.40 and earlier: the legacy /api/enrollments endpoint.\n// (On 2.41+ use tracker.export('enrollments', ...) instead.)\nget('enrollments', {\n  ou: $.data.facilityId, // e.g. 'DiszpKrYNg8'\n  program: 'IpHINAT79UW',\n  programStatus: 'ACTIVE',\n});"
+    },
+    "Get Data Set With Its Data Elements": {
+      "description": "Lists the data elements a data set collects, to build a mapping for aggregate submissions.",
+      "code": "// What does this data set collect?\nget('dataSets/pBOMPrpg1QX', {\n  fields: 'id,name,periodType,dataSetElements[dataElement[id,code,name,valueType]]',\n});"
+    },
+    "Find Data Elements By Name": {
+      "description": "Searches data elements by name, to find the UIDs a mapping needs.",
+      "code": "// Case-insensitive search; ask only for the fields you need.\nget('dataElements', {\n  filter: ['name:ilike:anc', 'domainType:eq:AGGREGATE'],\n  fields: 'id,code,name,valueType,categoryCombo[id,name]',\n  order: 'name:asc',\n  paging: false,\n});"
+    },
+    "List Category Option Combos": {
+      "description": "Lists category option combos with their codes, to disaggregate data values by age or sex.",
+      "code": "// Data values are split by category option combo (e.g. \"Female, <1y\").\nget('categoryOptionCombos', {\n  fields: 'id,code,name,categoryCombo[id,name]',\n  paging: false,\n});"
+    },
+    "Get Option Set Codes": {
+      "description": "Fetches the codes of an option set, so source values can be mapped to them.",
+      "code": "// Options are saved by code, so map your source values to these codes.\nget('optionSets/pC3N9N77UmT', { // Gender\n  fields: 'id,name,options[code,name]',\n});\n\n// { Male: 'Male', Female: 'Female' }: option name to code.\nfn(state => {\n  state.genderCodes = Object.fromEntries(\n    state.data.options.map(o => [o.name, o.code])\n  );\n  return state;\n});"
+    },
+    "List Tracked Entity Attributes": {
+      "description": "Lists the attributes a person can have, with the UIDs a registration payload uses.",
+      "code": "// UIDs, value types and option sets for registration attributes.\nget('trackedEntityAttributes', {\n  fields: 'id,code,name,valueType,unique,optionSet[id,name]',\n  paging: false,\n});"
+    },
+    "Get Program Stage Data Elements": {
+      "description": "Lists the data elements recorded at each stage of a program.",
+      "code": "// Which data elements does each visit in the Child Programme record?\nget('programStages', {\n  filter: 'program.id:eq:IpHINAT79UW',\n  fields: 'id,name,programStageDataElements[compulsory,dataElement[id,name]]',\n  paging: false,\n});"
+    },
+    "Get Facilities In A Group": {
+      "description": "Lists the facilities in an organisation unit group, e.g. all community health centres.",
+      "code": "// All facilities of one type (here CHC, community health centres).\nget('organisationUnitGroups/CXw2yu5fodb', {\n  fields: 'id,name,organisationUnits[id,code,name]',\n});"
+    },
+    "List Organisation Unit Levels": {
+      "description": "Names the levels of the hierarchy, to find which one holds facilities.",
+      "code": "// Hierarchies differ by country: look the facility level up, don't assume it.\nget('organisationUnitLevels', {\n  fields: 'id,name,level',\n  order: 'level:asc',\n  paging: false,\n});"
+    },
+    "Export Facility Coordinates": {
+      "description": "Exports the coordinates of all facilities for a map or a facility registry.",
+      "code": "// One entry per org unit that has a geometry; `co` holds its coordinates.\nget('geoFeatures', { ou: 'ou:LEVEL-4' });"
+    },
+    "List Indicators With Formulas": {
+      "description": "Lists indicators with their numerators and denominators.",
+      "code": "// Numerators and denominators refer to data elements by UID: #{fbfJHSPpUQD}.\nget('indicators', {\n  fields: 'id,code,name,numerator,denominator,indicatorType[name,factor]',\n  paging: false,\n});"
+    },
+    "Check Which Reports Are Complete": {
+      "description": "Lists the completed reports in a district, to find facilities that still have to report.",
+      "code": "// Completed reports for a data set, for a district and everything below it.\nget('completeDataSetRegistrations', {\n  dataSet: 'pBOMPrpg1QX',\n  orgUnit: 'O6uvpzGd5pu', // Bo\n  children: true,\n  startDate: '2025-01-01',\n  endDate: '2025-12-31',\n});"
+    },
+    "Read Sync Cursor From Data Store": {
+      "description": "Reads a value a previous run saved in the DHIS2 data store.",
+      "code": "// Read back what an earlier run saved under this namespace and key.\nget('dataStore/facility-sync/last-run');"
+    },
+    "Check Current User Access": {
+      "description": "Shows who the credential belongs to, its authorities and its organisation units.",
+      "code": "// Getting a 403 or an empty list? See what this credential can reach.\nget('me', {\n  fields: 'id,username,authorities,organisationUnits[id,name],userRoles[id,name]',\n});"
+    },
+    "List Users With Roles": {
+      "description": "Lists users with their roles and organisation units, e.g. for an access review.",
+      "code": "// List users with their roles and assigned org units.\nget('users', {\n  fields: 'id,username,name,lastLogin,userRoles[id,name],organisationUnits[id,name]',\n  pageSize: 100,\n});"
+    },
+    "Get Server Version": {
+      "description": "Reads the DHIS2 version, to choose between the new and the legacy tracker API.",
+      "code": "// 2.41 and later only have /api/tracker; 2.40 and earlier have both APIs.\nget('system/info');"
+    },
+    "Export Metadata Of Several Types": {
+      "description": "Exports several kinds of metadata in one request, e.g. to copy them to another instance.",
+      "code": "// Export chosen types in one file; import it with create('metadata', ...).\nget('metadata', {\n  optionSets: true,\n  options: true,\n  fields: ':owner',\n});"
+    },
+    "Run SQL View": {
+      "description": "Reads the rows of a saved SQL view, passing it a variable.",
+      "code": "// The view must exist in DHIS2 already; `var` fills in its ${valueType}.\nget('sqlViews/qMYMT0iUGkG/data', {\n  var: 'valueType:NUMBER',\n  paging: false,\n});"
     }
   }
 }

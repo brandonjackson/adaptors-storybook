@@ -7,6 +7,34 @@
     "Archive A Form": {
       "description": "Archives a deployed form so it stops accepting submissions, keeping its data.",
       "code": "// Archive (deactivate) a deployed form; set active: true to unarchive it.\n// The form's asset uid, e.g. from getForms().\nhttp.request('PATCH', 'assets/aHousehold01Q1/deployment', {\n  data: { active: false },\n});"
+    },
+    "Approve Submissions": {
+      "description": "Marks submissions as approved in bulk, e.g. after they pass your own data checks.",
+      "code": "// Find submissions that nobody has reviewed yet.\n// The form's asset uid, e.g. from getForms().\ngetSubmissions('aHousehold01Q1', {\n  query: { '_validation_status.uid': { $exists: false } },\n});\n\n// Keep the ones that pass your checks.\nfn(state => {\n  state.approvedIds = state.data\n    .filter(submission => submission.household_size > 0)\n    .map(submission => submission._id);\n  return state;\n});\n\n// Approve them. Other statuses: validation_status_not_approved, validation_status_on_hold.\nfnIf(\n  $.approvedIds.length > 0,\n  http.request('PATCH', 'assets/aHousehold01Q1/data/validation_statuses', {\n    data: {\n      payload: {\n        submission_ids: $.approvedIds,\n        'validation_status.uid': 'validation_status_approved',\n      },\n    },\n  })\n);"
+    },
+    "Correct Answers In Submissions": {
+      "description": "Changes the answer to a question in several submissions at once.",
+      "code": "// Edit submissions in bulk. KoboToolbox stores each one as a new version of the submission.\nhttp.request('PATCH', 'assets/aHousehold01Q1/data/bulk', {\n  data: {\n    payload: {\n      submission_ids: [12002, 12003], // each submission's _id\n      data: { district: 'Kenema' }, // question name: new answer\n    },\n  },\n});"
+    },
+    "Send New Submissions To A Workflow": {
+      "description": "Registers a REST Service, so KoboToolbox sends every new submission to your workflow as it arrives.",
+      "code": "// Register your workflow's webhook on a form.\nhttp.post('assets/aHousehold01Q1/hooks', {\n  name: 'OpenFn workflow',\n  // The webhook URL from your workflow's trigger (must be https).\n  endpoint: 'https://app.openfn.org/i/your-webhook-id',\n  export_type: 'json',\n  // Optional: send only these questions.\n  subset_fields: ['household_head_name', 'district'],\n});"
+    },
+    "Resend Failed Submissions": {
+      "description": "Resends every submission a REST Service could not deliver, e.g. after an outage.",
+      "code": "// Find the form's REST Services, then retry the failed deliveries of the first one.\nhttp.get('assets/aHousehold01Q1/hooks');\n\n// KoboToolbox answers 304 when there is nothing to retry, so check first.\nfnIf(\n  $.data.results[0]?.failed_count > 0,\n  http.request('PATCH', `assets/aHousehold01Q1/hooks/${$.data.results[0].uid}/retry`)\n);"
+    },
+    "Create And Deploy A Form": {
+      "description": "Builds a form from a list of questions and deploys it, ready to collect data.",
+      "code": "// Create the form as a draft.\nhttp.post('assets', {\n  name: 'Nutrition screening',\n  asset_type: 'survey',\n  // Questions and choices use XLSForm column names.\n  content: JSON.stringify({\n    survey: [\n      { type: 'text', name: 'child_name', label: ['Child name'], required: true },\n      { type: 'integer', name: 'muac_mm', label: ['MUAC (mm)'] },\n    ],\n  }),\n});\n\n// Deploy it.\nhttp.post(`assets/${$.data.uid}/deployment`, { active: true });"
+    },
+    "Update A Lookup File": {
+      "description": "Replaces a CSV that a form reads answers from, e.g. a facility list kept in another system.",
+      "code": "// File names are unique per form, so find and remove the current file first.\nhttp.get('assets/aHousehold01Q1/files', { query: { file_type: 'form_media' } });\nfn(state => {\n  state.current = state.data.results.find(file => file.metadata.filename === 'facilities.csv');\n  return state;\n});\nfnIf(\n  $.current,\n  http.request('DELETE', `assets/aHousehold01Q1/files/${$.current?.uid}`, { parseAs: 'text' })\n);\n\n// Upload the new one as a base64 data URL.\nhttp.post('assets/aHousehold01Q1/files', {\n  file_type: 'form_media',\n  description: 'default',\n  metadata: { filename: 'facilities.csv' },\n  base64Encoded: `data:text/csv;base64,${$.facilitiesCsvBase64}`,\n});"
+    },
+    "Share A Form": {
+      "description": "Gives a user access to a form. Permissions it depends on are granted too.",
+      "code": "// Let a user read a form's submissions.\nhttp.post('assets/aHousehold01Q1/permission-assignments', {\n  user: '/api/v2/users/supervisor/',\n  // Or change_submissions, validate_submissions, manage_asset, ...\n  permission: '/api/v2/permissions/view_submissions/',\n});"
     }
   },
   "SEARCH": {
@@ -37,6 +65,38 @@
     "Get Form Deployment Info": {
       "description": "Fetches deployment details for a form, such as active status and submission count.",
       "code": "// Get deployment information for a form.\ngetDeploymentInfo('aHousehold01Q1' /* the form's asset uid, e.g. from getForms() */);"
+    },
+    "Get Approved Submissions": {
+      "description": "Fetches only the submissions a reviewer has approved.",
+      "code": "// Get submissions that were approved in KoboToolbox.\ngetSubmissions('aHousehold01Q1' /* the form's asset uid, e.g. from getForms() */, {\n  query: { '_validation_status.uid': 'validation_status_approved' },\n});"
+    },
+    "Download A Photo From A Submission": {
+      "description": "Downloads a photo or other file attached to a submission, as base64.",
+      "code": "// Get submissions that have attachments.\ngetSubmissions('aHousehold01Q1', { query: { photo: { $exists: true } } });\n\n// Download the first attachment of the first submission as a base64 string.\nhttp.get(\n  `assets/aHousehold01Q1/data/${$.data[0]._id}/attachments/${$.data[0]._attachments[0].id}`,\n  { parseAs: 'base64' }\n);"
+    },
+    "Get A Form's Questions": {
+      "description": "Fetches a form's questions and choices, e.g. to map its fields to another system.",
+      "code": "// Get the form's questions (survey) and answer lists (choices).\nhttp.get('assets/aHousehold01Q1/content');\n\n// Keep a simple list of names, types and labels.\nfn(state => {\n  state.questions = state.data.data.survey.map(({ name, type, label }) => ({\n    name,\n    type,\n    label: label?.[0],\n  }));\n  return state;\n});"
+    },
+    "Get Failed Webhook Deliveries": {
+      "description": "Lists submissions a REST Service failed to deliver, with the error for each.",
+      "code": "// Find the form's REST Services, then list the failed deliveries of the first one.\nhttp.get('assets/aHousehold01Q1/hooks');\nhttp.get(`assets/aHousehold01Q1/hooks/${$.data.results[0].uid}/logs`, {\n  query: { status: 0 }, // 0 failed, 1 pending, 2 delivered\n});"
+    },
+    "Get A Link To Correct A Submission": {
+      "description": "Gets a web form link for one submission, to send to the person who should fix it.",
+      "code": "// Get a link that opens the submission for editing. Use enketo/view for a read-only link.\nhttp.get('assets/aHousehold01Q1/data/12001/enketo/edit'); // 12001 is the submission's _id"
+    },
+    "List Who Has Access To A Form": {
+      "description": "Lists the users a form is shared with and what each may do.",
+      "code": "// Get every permission on the form, one entry per user and permission.\nhttp.get('assets/aHousehold01Q1/permission-assignments');"
+    },
+    "Get A Form's Change History": {
+      "description": "Lists what changed in a project and who did it: deployments, sharing, deleted submissions and more.",
+      "code": "// Get the project history, newest first (needs the \"Manage project\" permission).\nhttp.get('assets/aHousehold01Q1/history', {\n  query: { q: 'action:deploy', limit: 50 }, // leave out q for every action\n});"
+    },
+    "Get Submission Counts And Storage Per Form": {
+      "description": "Reports how many submissions each form has received and the storage it uses.",
+      "code": "// Get usage for every deployed form in the account.\nhttp.get('asset_usage', { query: { limit: 100 } });"
     }
   }
 }

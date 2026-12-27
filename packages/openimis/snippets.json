@@ -20,9 +20,9 @@
       "description": "Fetches the adjudication outcome (ClaimResponse) for a claim, to report back to the health facility.",
       "code": "// Get the adjudication result for a claim.\ngetFHIR(`ClaimResponse/${$.data.claimUuid}/`);"
     },
-    "Check Insuree Coverage": {
-      "description": "Retrieves coverage (policy) records valid on a reference date, to check eligibility.",
-      "code": "// Check which policies (Coverage) were active on a date.\ngetFHIR('Coverage/', {\n  refDate: $.data.serviceDate, // e.g. '2026-10-15'\n  _count: 100,\n});"
+    "Get Policies Changed Since Last Sync": {
+      "description": "Fetches insurance policies (Coverage) that openIMIS created or changed since the last run.",
+      "code": "// Get policies changed since the last sync, or since a fallback start date.\n// The format is a comparison prefix (ge: on or after) and a timestamp with no time zone.\ngetFHIR('Coverage/', {\n  _lastUpdated: `ge${$.lastSyncTime ?? '2026-01-01T00:00:00'}`,\n  _count: 100,\n});\n\n// Remember when this sync ran, for the next one (UTC; adjust if your openIMIS server is not on UTC).\nfn(state => {\n  state.lastSyncTime = new Date().toISOString().slice(0, 19);\n  return state;\n});"
     },
     "List Families And Households": {
       "description": "Lists families/households (FHIR Group), e.g. for social-protection enrolment reconciliation.",

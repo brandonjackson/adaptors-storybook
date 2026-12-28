@@ -3,9 +3,9 @@
   "source": "https://raw.githubusercontent.com/brandonjackson/openfn-mocker/main/coverage.json",
   "totals": {
     "systems": 68,
-    "specOperations": 21210,
-    "exercised": 1200,
-    "percent": 5.7
+    "specOperations": 21327,
+    "exercised": 1292,
+    "percent": 6.1
   },
   "adaptors": {
     "asana": {
@@ -550,9 +550,9 @@
     },
     "msupply": {
       "system": "msupply",
-      "specOperations": 331,
-      "exercised": 1,
-      "percent": 0.3,
+      "specOperations": 381,
+      "exercised": 34,
+      "percent": 8.9,
       "routes": 1,
       "verified": 1,
       "counts": {
@@ -640,13 +640,13 @@
     },
     "openboxes": {
       "system": "openboxes",
-      "specOperations": 310,
-      "exercised": 21,
-      "percent": 6.8,
-      "routes": 21,
-      "verified": 21,
+      "specOperations": 377,
+      "exercised": 80,
+      "percent": 21.2,
+      "routes": 80,
+      "verified": 80,
       "counts": {
-        "conforming": 21,
+        "conforming": 80,
         "deviating": 0,
         "unchecked": 0,
         "failing": 0,

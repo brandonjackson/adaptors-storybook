@@ -2,53 +2,89 @@
   "CREATE": {
     "Create Outbound Shipment": {
       "description": "Creates a new outbound shipment from a store to a receiving facility.",
-      "code": "// Create an outbound shipment (e.g. district store -> health facility).\ninsertOutboundShipment({\n  // Name id of the receiving facility.\n  otherPartyId: $.data.facilityNameId,\n  // Store the stock is shipped from.\n  storeId: $.data.storeId,\n});"
+      "code": "// Create an outbound shipment (e.g. district store -> health facility).\ninsertOutboundShipment({\n  // Name id of the receiving facility. Both ids are examples (usually from $.data).\n  otherPartyId: 'customer-1',\n  // Store the stock is shipped from.\n  storeId: 'store-a',\n});"
     },
     "Update Outbound Shipment Status": {
       "description": "Moves one or more outbound shipments to a new status, such as PICKED or SHIPPED.",
-      "code": "// Update the status of an existing outbound shipment.\nupsertOutboundShipment({\n  storeId: $.data.storeId,\n  input: {\n    updateOutboundShipments: [\n      {\n        id: $.data.shipmentId,\n        // e.g. 'PICKED', 'SHIPPED'\n        status: 'PICKED',\n      },\n    ],\n  },\n});"
+      "code": "// Update the status of an existing outbound shipment.\n// The ids are examples (usually from $.data).\nupsertOutboundShipment({\n  storeId: 'store-a',\n  input: {\n    updateOutboundShipments: [\n      {\n        id: 'outbound-2',\n        // e.g. 'PICKED', 'SHIPPED'\n        status: 'PICKED',\n      },\n    ],\n  },\n});"
     },
     "Register Patient": {
       "description": "Inserts a new patient record into a dispensary store.",
-      "code": "// Register a patient (e.g. from a community health app) in Open mSupply.\nquery(\n  // 1) GraphQL mutation.\n  `mutation insertPatient($storeId: String!, $input: InsertPatientInput!) {\n    insertPatient(storeId: $storeId, input: $input) {\n      ... on PatientNode { id code firstName lastName }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: $.data.storeId,\n    input: {\n      id: $.data.patientUuid,\n      code: $.data.nationalId,\n      firstName: $.data.firstName,\n      lastName: $.data.lastName,\n      gender: 'FEMALE',\n      dateOfBirth: $.data.dateOfBirth, // 'YYYY-MM-DD'\n      phone: $.data.phone,\n    },\n  }\n);"
+      "code": "// Register a patient (e.g. from a community health app) in Open mSupply.\nquery(\n  // 1) GraphQL mutation.\n  `mutation insertPatient($storeId: String!, $input: InsertPatientInput!) {\n    insertPatient(storeId: $storeId, input: $input) {\n      ... on PatientNode { id code firstName lastName }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: 'store-a',\n    input: {\n      id: $.data.patientUuid,\n      code: $.data.nationalId,\n      firstName: $.data.firstName,\n      lastName: $.data.lastName,\n      gender: 'FEMALE',\n      dateOfBirth: $.data.dateOfBirth, // 'YYYY-MM-DD'\n      phone: $.data.phone,\n    },\n  }\n);"
     },
     "Create Request Requisition": {
       "description": "Creates an internal order (request requisition) to a supplying store.",
-      "code": "// Create a request requisition to order stock from a supplier store.\nquery(\n  // 1) GraphQL mutation.\n  `mutation insertRequestRequisition($storeId: String!, $input: InsertRequestRequisitionInput!) {\n    insertRequestRequisition(storeId: $storeId, input: $input) {\n      ... on RequisitionNode { id requisitionNumber status }\n      ... on InsertRequestRequisitionError { error { description } }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: $.data.storeId,\n    input: {\n      id: $.data.requisitionUuid,\n      // Name id of the supplying store.\n      otherPartyId: $.data.supplierNameId,\n      maxMonthsOfStock: 3,\n      minMonthsOfStock: 1,\n      theirReference: $.data.orderReference,\n      comment: 'Monthly ARV resupply',\n    },\n  }\n);"
+      "code": "// Create a request requisition to order stock from a supplier store.\nquery(\n  // 1) GraphQL mutation.\n  `mutation insertRequestRequisition($storeId: String!, $input: InsertRequestRequisitionInput!) {\n    insertRequestRequisition(storeId: $storeId, input: $input) {\n      ... on RequisitionNode { id requisitionNumber status }\n      ... on InsertRequestRequisitionError { error { description } }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: 'store-a',\n    input: {\n      id: $.data.requisitionUuid,\n      // Name id of the supplying store (an example; look it up with a names query).\n      otherPartyId: 'supplier-1',\n      maxMonthsOfStock: 3,\n      minMonthsOfStock: 1,\n      theirReference: $.data.orderReference,\n      comment: 'Monthly ARV resupply',\n    },\n  }\n);"
     },
     "Create Inbound Shipment": {
       "description": "Records a new inbound shipment (goods receipt) from a supplier.",
-      "code": "// Create an inbound shipment for stock arriving from a supplier.\nquery(\n  // 1) GraphQL mutation.\n  `mutation insertInboundShipment($storeId: String!, $input: InsertInboundShipmentInput!) {\n    insertInboundShipment(storeId: $storeId, input: $input) {\n      ... on InvoiceNode { id invoiceNumber status }\n      ... on InsertInboundShipmentError { error { description } }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: $.data.storeId,\n    input: {\n      id: $.data.shipmentUuid,\n      otherPartyId: $.data.supplierNameId,\n      theirReference: $.data.deliveryNoteNumber,\n      comment: 'Received from national medical stores',\n    },\n  }\n);"
+      "code": "// Create an inbound shipment for stock arriving from a supplier.\nquery(\n  // 1) GraphQL mutation.\n  `mutation insertInboundShipment($storeId: String!, $input: InsertInboundShipmentInput!) {\n    insertInboundShipment(storeId: $storeId, input: $input) {\n      ... on InvoiceNode { id invoiceNumber status }\n      ... on InsertInboundShipmentError { error { description } }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: 'store-a',\n    input: {\n      id: $.data.shipmentUuid,\n      otherPartyId: 'supplier-1', // name id of the supplier (an example)\n      theirReference: $.data.deliveryNoteNumber,\n      comment: 'Received from national medical stores',\n    },\n  }\n);"
+    },
+    "Send A Request Requisition": {
+      "description": "Sends a drafted internal order to the supplying store.",
+      "code": "// Send a request requisition. Once sent it can no longer be edited.\n// The ids are examples (usually from $.data).\nquery(\n  // 1) GraphQL mutation.\n  `mutation sendRequisition($storeId: String!, $input: UpdateRequestRequisitionInput!) {\n    updateRequestRequisition(storeId: $storeId, input: $input) {\n      ... on RequisitionNode { id requisitionNumber status sentDatetime }\n      ... on UpdateRequestRequisitionError { error { description } }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: 'store-a',\n    input: { id: 'requisition-2', status: 'SENT' },\n  }\n);"
+    },
+    "Receive Inbound Shipment": {
+      "description": "Marks a delivery as received, which puts its batches into stock.",
+      "code": "// Receive an inbound shipment. The ids are examples (usually from $.data).\nquery(\n  // 1) GraphQL mutation.\n  `mutation receiveShipment($storeId: String!, $input: UpdateInboundShipmentInput!) {\n    updateInboundShipment(storeId: $storeId, input: $input) {\n      ... on InvoiceNode { id invoiceNumber status receivedDatetime }\n      ... on UpdateInboundShipmentError { error { description } }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: 'store-a',\n    input: { id: 'inbound-1', status: 'RECEIVED' },\n  }\n);"
+    },
+    "Update Patient": {
+      "description": "Updates a patient's contact details, e.g. from an EMR.",
+      "code": "// Update a patient. id and code are always required.\nquery(\n  // 1) GraphQL mutation.\n  `mutation updatePatient($storeId: String!, $input: UpdatePatientInput!) {\n    updatePatient(storeId: $storeId, input: $input) {\n      ... on PatientNode { id code name phone }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: 'store-a', // an example; usually from $.data\n    input: {\n      id: 'patient-1',\n      code: 'NIN-100200',\n      phone: $.data.phone,\n      address1: $.data.address,\n    },\n  }\n);"
     }
   },
   "SEARCH": {
     "Get Items With Stats": {
       "description": "Lists the item catalogue for a store, including stock statistics.",
-      "code": "// Get catalogue items with stock-on-hand and consumption stats.\ngetItemsWithStats({\n  // Field to sort by.\n  key: 'name',\n  // Store to report on.\n  storeId: $.data.storeId,\n});"
+      "code": "// Get catalogue items with stock-on-hand and consumption stats.\n// The store id is an example (usually from $.data).\ngetItemsWithStats({\n  // Field to sort by.\n  key: 'name',\n  // Store to report on.\n  storeId: 'store-a',\n});"
     },
     "Get Stock On Hand": {
       "description": "Lists available stock lines (batches) in a store.",
-      "code": "// Get available stock lines for a store, e.g. for a stock dashboard.\nquery(\n  // 1) GraphQL query.\n  `query stockLines($storeId: String!, $filter: StockLineFilterInput, $page: PaginationInput) {\n    stockLines(storeId: $storeId, filter: $filter, page: $page) {\n      ... on StockLineConnector {\n        totalCount\n        nodes { id itemId itemName batch expiryDate packSize availableNumberOfPacks }\n      }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: $.data.storeId,\n    filter: { isAvailable: true },\n    page: { first: 500, offset: 0 },\n  }\n);"
+      "code": "// Get available stock lines for a store, e.g. for a stock dashboard.\n// The store id is an example (usually from $.data).\nquery(\n  // 1) GraphQL query.\n  `query stockLines($storeId: String!, $filter: StockLineFilterInput, $page: PaginationInput) {\n    stockLines(storeId: $storeId, filter: $filter, page: $page) {\n      ... on StockLineConnector {\n        totalCount\n        nodes { id itemId itemName batch expiryDate packSize availableNumberOfPacks }\n      }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: 'store-a',\n    filter: { isAvailable: true },\n    page: { first: 500, offset: 0 },\n  }\n);"
     },
     "Find Expiring Stock": {
       "description": "Finds stock lines that expire before a given date.",
-      "code": "// Find batches expiring in the next 90 days (for redistribution alerts).\nquery(\n  // 1) GraphQL query.\n  `query stockLines($storeId: String!, $filter: StockLineFilterInput, $sort: [StockLineSortInput!]) {\n    stockLines(storeId: $storeId, filter: $filter, sort: $sort) {\n      ... on StockLineConnector {\n        nodes { itemName batch expiryDate availableNumberOfPacks }\n      }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: $.data.storeId,\n    filter: { expiryDate: { beforeOrEqualTo: $.data.expiryCutoff } }, // 'YYYY-MM-DD'\n    sort: [{ key: 'expiryDate', desc: false }],\n  }\n);"
+      "code": "// Find batches expiring in the next 90 days (for redistribution alerts).\n// The store id is an example (usually from $.data).\nquery(\n  // 1) GraphQL query.\n  `query stockLines($storeId: String!, $filter: StockLineFilterInput, $sort: [StockLineSortInput!]) {\n    stockLines(storeId: $storeId, filter: $filter, sort: $sort) {\n      ... on StockLineConnector {\n        nodes { itemName batch expiryDate availableNumberOfPacks }\n      }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: 'store-a',\n    filter: { expiryDate: { beforeOrEqualTo: '2027-03-31' } }, // YYYY-MM-DD\n    sort: [{ key: 'expiryDate', desc: false }],\n  }\n);"
     },
     "Find Patient By Code": {
       "description": "Looks up a patient by their patient code or national ID.",
-      "code": "// Find a patient by code before creating a duplicate.\nquery(\n  // 1) GraphQL query.\n  `query patients($storeId: String!, $filter: PatientFilterInput) {\n    patients(storeId: $storeId, filter: $filter) {\n      ... on PatientConnector {\n        totalCount\n        nodes { id code firstName lastName dateOfBirth phone }\n      }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: $.data.storeId,\n    filter: { code: { equalTo: $.data.nationalId } },\n  }\n);"
+      "code": "// Find a patient by code before creating a duplicate.\n// The store id is an example (usually from $.data).\nquery(\n  // 1) GraphQL query.\n  `query patients($storeId: String!, $filter: PatientFilterInput) {\n    patients(storeId: $storeId, filter: $filter) {\n      ... on PatientConnector {\n        totalCount\n        nodes { id code firstName lastName dateOfBirth phone }\n      }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: 'store-a',\n    filter: { code: { equalTo: $.data.nationalId } },\n  }\n);"
     },
     "List Sent Requisitions": {
       "description": "Lists requisitions with a given status, e.g. SENT, for reporting.",
-      "code": "// List requisitions that have been sent to suppliers.\nquery(\n  // 1) GraphQL query.\n  `query requisitions($storeId: String!, $filter: RequisitionFilterInput) {\n    requisitions(storeId: $storeId, filter: $filter) {\n      ... on RequisitionConnector {\n        totalCount\n        nodes { id requisitionNumber type status otherPartyName sentDatetime }\n      }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: $.data.storeId,\n    filter: { status: { equalTo: 'SENT' } },\n  }\n);"
+      "code": "// List requisitions that have been sent to suppliers.\n// The store id is an example (usually from $.data).\nquery(\n  // 1) GraphQL query.\n  `query requisitions($storeId: String!, $filter: RequisitionFilterInput) {\n    requisitions(storeId: $storeId, filter: $filter) {\n      ... on RequisitionConnector {\n        totalCount\n        nodes { id requisitionNumber type status otherPartyName sentDatetime }\n      }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: 'store-a',\n    filter: { status: { equalTo: 'SENT' } },\n  }\n);"
     },
     "Get Temperature Breaches": {
       "description": "Lists unacknowledged cold-chain temperature breaches for a store.",
-      "code": "// Get unacknowledged cold-chain breaches (e.g. to alert a vaccine officer).\nquery(\n  // 1) GraphQL query.\n  `query temperatureBreaches($storeId: String!, $filter: TemperatureBreachFilterInput) {\n    temperatureBreaches(storeId: $storeId, filter: $filter) {\n      ... on TemperatureBreachConnector {\n        nodes {\n          id type startDatetime endDatetime maxOrMinTemperature\n          sensor { name serial }\n          location { name }\n        }\n      }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: $.data.storeId,\n    filter: { unacknowledged: true },\n  }\n);"
+      "code": "// Get unacknowledged cold-chain breaches (e.g. to alert a vaccine officer).\n// The store id is an example (usually from $.data).\nquery(\n  // 1) GraphQL query.\n  `query temperatureBreaches($storeId: String!, $filter: TemperatureBreachFilterInput) {\n    temperatureBreaches(storeId: $storeId, filter: $filter) {\n      ... on TemperatureBreachConnector {\n        nodes {\n          id type startDatetime endDatetime maxOrMinTemperature\n          sensor { name serial }\n          location { name }\n        }\n      }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: 'store-a',\n    filter: { unacknowledged: true },\n  }\n);"
     },
     "List Suppliers": {
       "description": "Lists names flagged as suppliers visible to a store.",
-      "code": "// List supplier names visible to a store.\nquery(\n  // 1) GraphQL query.\n  `query names($storeId: String!, $filter: NameFilterInput) {\n    names(storeId: $storeId, filter: $filter) {\n      ... on NameConnector {\n        nodes { id code name }\n      }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: $.data.storeId,\n    filter: { isSupplier: true },\n  }\n);"
+      "code": "// List supplier names visible to a store.\n// The store id is an example (usually from $.data).\nquery(\n  // 1) GraphQL query.\n  `query names($storeId: String!, $filter: NameFilterInput) {\n    names(storeId: $storeId, filter: $filter) {\n      ... on NameConnector {\n        nodes { id code name }\n      }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: 'store-a',\n    filter: { isSupplier: true },\n  }\n);"
+    },
+    "List Shipments Sent Since Last Sync": {
+      "description": "Lists outbound shipments shipped after a date, with their lines, e.g. to notify the receiving facilities.",
+      "code": "// List shipments sent since the last run. Read the cursor from your trigger or state.\n// The store id is an example (usually from $.data).\nquery(\n  // 1) GraphQL query.\n  `query shipped($storeId: String!, $filter: InvoiceFilterInput) {\n    invoices(storeId: $storeId, filter: $filter) {\n      ... on InvoiceConnector {\n        totalCount\n        nodes {\n          id invoiceNumber otherPartyName shippedDatetime\n          lines { nodes { itemCode itemName batch expiryDate packSize numberOfPacks } }\n        }\n      }\n    }\n  }`,\n  // 2) Variables.\n  {\n    storeId: 'store-a',\n    filter: {\n      type: { equalTo: 'OUTBOUND_SHIPMENT' },\n      shippedDatetime: { afterOrEqualTo: '2026-11-01T00:00:00Z' },\n    },\n  }\n);"
+    },
+    "List Stores": {
+      "description": "Lists the stores on the server, to map them to facilities in another system.",
+      "code": "// List stores. Most other queries need one of these ids as storeId.\nquery(\n  // 1) GraphQL query.\n  `query stores($page: PaginationInput) {\n    stores(page: $page) {\n      ... on StoreConnector { totalCount nodes { id code storeName } }\n    }\n  }`,\n  // 2) Variables.\n  { page: { first: 500, offset: 0 } }\n);"
+    },
+    "List Master Lists": {
+      "description": "Lists the master lists a store uses, such as an essential medicines or programme list.",
+      "code": "// List master lists and how many items each has.\n// The store id is an example (usually from $.data).\nquery(\n  // 1) GraphQL query.\n  `query masterLists($storeId: String!) {\n    masterLists(storeId: $storeId) {\n      ... on MasterListConnector { nodes { id code name description linesCount } }\n    }\n  }`,\n  // 2) Variables.\n  { storeId: 'store-a' }\n);"
+    },
+    "List Storage Locations": {
+      "description": "Lists the shelves, rooms and fridges a store keeps stock in.",
+      "code": "// List storage locations, leaving out any that are on hold.\n// The store id is an example (usually from $.data).\nquery(\n  // 1) GraphQL query.\n  `query locations($storeId: String!, $filter: LocationFilterInput) {\n    locations(storeId: $storeId, filter: $filter) {\n      ... on LocationConnector { nodes { id code name } }\n    }\n  }`,\n  // 2) Variables.\n  { storeId: 'store-a', filter: { onHold: false } }\n);"
+    },
+    "Check Who The Credential Is": {
+      "description": "Reads the logged-in user and the stores they can work in, e.g. to test a new credential.",
+      "code": "// Check the credential, and find the store ids it can use.\nquery(\n  // 1) GraphQL query.\n  `query me {\n    me {\n      ... on UserNode { username defaultStore { id name } stores { nodes { id code name } } }\n    }\n  }`,\n  // 2) Variables.\n  {}\n);"
+    },
+    "Get Server Version": {
+      "description": "Reads the API version, to check a server before relying on a newer field.",
+      "code": "// Read the server's API version.\nquery(\n  // 1) GraphQL query.\n  `query version { apiVersion }`,\n  // 2) Variables.\n  {}\n);"
     }
   }
 }

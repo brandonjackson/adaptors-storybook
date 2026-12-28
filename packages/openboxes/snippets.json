@@ -2,7 +2,7 @@
   "CREATE": {
     "Create Product": {
       "description": "Adds a new product to the OpenBoxes catalogue.",
-      "code": "// Create a product in the catalogue.\n// Paths are relative to the baseUrl, which already ends in /api.\n// request() resolves $ references (get()/post() pass them through unresolved).\nrequest('POST', 'products', {\n  body: {\n    name: $.data.productName, // e.g. 'Amoxicillin 250mg capsules'\n    description: $.data.description,\n    // Category the product belongs to.\n    category: { id: $.data.categoryId },\n    unitOfMeasure: 'each',\n    // Track lot numbers and expiry dates (typical for medicines).\n    lotAndExpiryControl: true,\n  },\n});"
+      "code": "// Create a product in the catalogue.\n// Paths are relative to the baseUrl, which already ends in /api.\n// request() resolves $ references (get()/post() pass them through unresolved).\nrequest('POST', 'products', {\n  body: {\n    name: $.data.productName, // e.g. 'Amoxicillin 250mg capsules'\n    description: $.data.description,\n    // Name, category and product type are required.\n    // The category's id is an example; list them with GET categories.\n    category: { id: '6361742d657373656e7469616c000000' },\n    productType: { id: 'DEFAULT' }, // the type every OpenBoxes install starts with\n    unitOfMeasure: 'each',\n    // Track lot numbers and expiry dates (typical for medicines).\n    lotAndExpiryControl: true,\n  },\n});"
     },
     "Update Product": {
       "description": "Updates fields on an existing product.",
@@ -10,19 +10,43 @@
     },
     "Create Stock Movement": {
       "description": "Creates an outbound stock movement (requisition) between two locations.",
-      "code": "// Create a stock movement from a central warehouse to a health facility.\nrequest('POST', 'stockMovements', {\n  body: {\n    name: `Monthly resupply - ${$.data.facilityName}`,\n    description: 'Routine monthly replenishment',\n    'origin.id': $.data.warehouseId, // sending depot\n    'destination.id': $.data.facilityId, // receiving facility\n    'requestedBy.id': $.data.requesterId,\n    dateRequested: $.data.dateRequested, // MM/DD/YYYY, e.g. '11/02/2026'\n  },\n});"
+      "code": "// Create a stock movement from a central warehouse to a health facility.\n// The ids are examples; look them up with GET locations and GET users.\n// OpenBoxes generates the name from the locations, date and description.\nrequest('POST', 'stockMovements', {\n  body: {\n    description: $.data.description, // e.g. 'Routine monthly replenishment'\n    origin: { id: '6c6f632d6465706f742d626f00000000' }, // sending depot\n    destination: { id: '6c6f632d6e67656c6568756e00000000' }, // receiving facility\n    requestedBy: { id: '1' },\n    dateRequested: '11/02/2026', // MM/DD/YYYY\n  },\n});"
     },
     "Add Line Items To Stock Movement": {
       "description": "Adds requested products and quantities to an existing stock movement.",
-      "code": "// Add line items to a stock movement.\nrequest('POST', `stockMovements/${$.data.stockMovementId}`, {\n  body: {\n    lineItems: $.data.items.map((item, index) => ({\n      'product.id': item.productId,\n      quantityRequested: item.quantity,\n      sortOrder: (index + 1) * 100,\n    })),\n  },\n});"
+      "code": "// Add line items to a stock movement. Lines already on it are kept.\n// The stock movement's id is an example (usually from $.data).\nrequest('POST', 'stockMovements/736d2d30303032000000000000000000/updateItems', {\n  body: {\n    lineItems: [\n      {\n        // The product must be an object: OpenBoxes ignores a 'product.id' key.\n        product: { id: '70726f642d6163740000000000000000' },\n        quantityRequested: 250,\n        sortOrder: 100,\n      },\n    ],\n  },\n});"
     },
     "Update Stock Movement Status": {
-      "description": "Moves a stock movement to the next workflow status.",
-      "code": "// Transition a stock movement's status.\n// Statuses: CREATED, PENDING, REQUESTED, VALIDATED, CHECKING, PICKING, PICKED, ISSUED, CANCELED.\nrequest('POST', `stockMovements/${$.data.stockMovementId}/status`, {\n  body: {\n    status: 'REQUESTED',\n  },\n});"
+      "description": "Moves a stock movement to the next workflow status, here picking its stock.",
+      "code": "// Transition a stock movement's status. The id is an example (usually from $.data).\n// Statuses: REQUESTED, VALIDATED, PICKING, PICKED, PACKED, CHECKING, DISPATCHED (ships it).\nrequest('POST', 'stockMovements/736d2d30303032000000000000000000/status', {\n  body: {\n    status: 'PICKING',\n    createPicklist: true, // let OpenBoxes choose the lots, soonest to expire first\n  },\n});"
     },
     "Create Location": {
       "description": "Registers a new facility or depot location.",
-      "code": "// Create a location (e.g. a new district health facility).\nrequest('POST', 'locations', {\n  body: {\n    name: $.data.facilityName, // e.g. 'Kisumu District Hospital'\n    description: $.data.description,\n    locationNumber: $.data.facilityCode,\n    locationType: { id: $.data.locationTypeId },\n  },\n});"
+      "code": "// Create a location (e.g. a new district health facility).\nrequest('POST', 'locations', {\n  body: {\n    name: $.data.facilityName, // e.g. 'Kisumu District Hospital'\n    description: $.data.description,\n    locationNumber: $.data.facilityCode,\n    // Required. An example id; list them with GET locations/locationTypes.\n    locationType: { id: '747970652d7761726400000000000000' },\n  },\n});"
+    },
+    "Create Stock Movement From Stock List": {
+      "description": "Creates a resupply whose lines and quantities come from a facility's stock list, e.g. on a monthly schedule.",
+      "code": "// Resupply a facility with everything on its stock list.\n// 1) Find the published stock list for the facility.\nrequest('GET', 'stocklists', {\n  query: { destination: '6c6f632d6e67656c6568756e00000000' }, // the facility's id (an example)\n});\n\n// 2) Create a stock movement from it. OpenBoxes copies the lines in.\nrequest('POST', 'stockMovements', {\n  body: {\n    description: 'Monthly resupply',\n    origin: { id: '6c6f632d6465706f742d626f00000000' },\n    destination: { id: '6c6f632d6e67656c6568756e00000000' },\n    requestedBy: { id: '1' },\n    dateRequested: '11/02/2026', // MM/DD/YYYY\n    stocklist: { id: $.data.data[0].id },\n  },\n});"
+    },
+    "Set Delivery Details": {
+      "description": "Records the driver, tracking number and expected delivery date of a stock movement, e.g. from a transport system.",
+      "code": "// Update the shipment behind a stock movement. The id is an example (usually from $.data).\nrequest('POST', 'stockMovements/736d2d30303032000000000000000000/updateShipment', {\n  body: {\n    driverName: $.data.driverName,\n    trackingNumber: $.data.trackingNumber,\n    expectedDeliveryDate: '11/05/2026', // MM/DD/YYYY\n  },\n});"
+    },
+    "Receive A Shipment": {
+      "description": "Records what a facility received of a shipment, which moves the stock into the facility.",
+      "code": "// Receive everything still outstanding on a shipment.\n// 1) Ask what is left. The shipment id is the stock movement's\n//    associations.shipment.id (an example here).\nrequest('GET', 'partialReceiving/7368702d303030310000000000000000');\n\n// 2) Send it back as received. COMPLETED moves the stock; PENDING saves a draft.\nrequest('POST', 'partialReceiving/7368702d303030310000000000000000', {\n  body: state => ({\n    receiptStatus: 'COMPLETED',\n    containers: state.data.data.containers.map(container => ({\n      shipmentItems: container.shipmentItems\n        .filter(item => item.quantityRemaining > 0)\n        .map(item => ({\n          shipmentItemId: item.shipmentItemId,\n          quantityReceiving: item.quantityRemaining,\n        })),\n    })),\n  }),\n});"
+    },
+    "Create Person": {
+      "description": "Adds a person who can request or receive stock, e.g. from an HR system.",
+      "code": "// Create a person. They get no login; a user account is separate.\nrequest('POST', 'persons', {\n  body: {\n    firstName: $.data.firstName,\n    lastName: $.data.lastName,\n    email: $.data.email,\n    phoneNumber: $.data.phone,\n  },\n});"
+    },
+    "Create Supplier Organization": {
+      "description": "Registers an organization, such as a supplier, in OpenBoxes.",
+      "code": "// Create an organization. The answer holds only its new id: { data: { id } }.\nrequest('POST', 'organizations', {\n  body: {\n    name: $.data.supplierName,\n    description: $.data.description,\n  },\n});"
+    },
+    "Change A Stock List Quantity": {
+      "description": "Sets how much of a product a facility is resupplied with, e.g. from a demand forecast.",
+      "code": "// Change the quantity on one line of a stock list.\n// The line's id is an example (usually from $.data).\nrequest('PUT', 'stocklistItems/736c692d616374000000000000000000', {\n  body: { maxQuantity: 600 },\n});"
     }
   },
   "SEARCH": {
@@ -32,15 +56,15 @@
     },
     "Get Product Stock Availability": {
       "description": "Lists available lots of a product at a facility.",
-      "code": "// Get available lots (with quantities and expiry) of a product at a location.\nrequest('GET', `products/${$.data.productId}/availableItems`, {\n  query: { 'location.id': $.data.facilityId },\n});"
+      "code": "// Get available lots (with quantities and expiry) of a product at a location.\n// Both ids are examples (usually from $.data).\nrequest('GET', 'products/70726f642d6163740000000000000000/availableItems', {\n  query: { 'location.id': '6c6f632d6465706f742d626f00000000' },\n});"
     },
     "Get Facility Inventory Levels": {
       "description": "Fetches min/max/reorder inventory levels configured for a facility.",
-      "code": "// Get inventory levels for a facility.\nrequest('GET', `facilities/${$.data.facilityId}/inventory-levels`);"
+      "code": "// Get inventory levels for a facility. The id is an example (usually from $.data).\nrequest('GET', 'facilities/6c6f632d6465706f742d626f00000000/inventory-levels');"
     },
     "List Stock Movements": {
-      "description": "Lists stock movements filtered by direction, location and status.",
-      "code": "// List outbound stock movements from a depot that have been issued.\nrequest('GET', 'stockMovements', {\n  query: {\n    direction: 'OUTBOUND', // or 'INBOUND'\n    'origin.id': $.data.warehouseId,\n    status: 'ISSUED',\n    exclude: 'lineItems', // smaller payload\n    max: 100,\n  },\n});"
+      "description": "Lists the stock movements leaving a location, filtered by status.",
+      "code": "// List outbound stock movements from a depot that have been issued.\n// direction and an origin (or destination) are required. The id is an example.\nrequest('GET', 'stockMovements', {\n  query: {\n    direction: 'OUTBOUND', // or 'INBOUND'\n    origin: '6c6f632d6465706f742d626f00000000',\n    requisitionStatusCode: 'ISSUED',\n    max: 100,\n  },\n});"
     },
     "Get Stock Movement Items": {
       "description": "Fetches the line items of a stock movement.",
@@ -48,7 +72,7 @@
     },
     "List Locations": {
       "description": "Lists locations, optionally filtered by location type.",
-      "code": "// List all depot locations.\nget('locations', {\n  query: { locationTypeCode: 'DEPOT', max: 100 },\n});"
+      "code": "// List all depot locations. This endpoint returns every match: it does not page.\nget('locations', {\n  query: { locationTypeCode: 'DEPOT' },\n});"
     },
     "Get Shipment Receipts": {
       "description": "Lists the receipts recorded against a shipment, with the quantities received per item, e.g. to confirm a delivery arrived at a facility.",
@@ -57,6 +81,22 @@
     "Get User Roles": {
       "description": "Fetches a user's global roles and their roles at each location, e.g. to audit who can manage a depot.",
       "code": "// Get a user's global roles and location roles.\n// '1' is an example user id. Add query: { facilityId } to keep one location's roles.\nrequest('GET', 'users/1/roles');"
+    },
+    "Get Reorder Report": {
+      "description": "Lists products at or below their reorder level, with the quantity to order, e.g. to draft purchase orders.",
+      "code": "// 1) Choose the depot: the report covers the location you are logged in to,\n//    whatever id is in its path. The id is an example.\nrequest('POST', 'chooseLocation/6c6f632d6465706f742d626f00000000', { parseAs: 'text' });\n\n// 2) Get what needs reordering.\nrequest('GET', 'facilities/6c6f632d6465706f742d626f00000000/inventories/reorderReport', {\n  query: { inventoryLevelStatus: 'BELOW_REORDER' },\n});"
+    },
+    "List Bins Of A Depot": {
+      "description": "Lists the bins and other internal locations of a depot, e.g. to map them to another warehouse system.",
+      "code": "// List the internal locations of a depot. The id is an example (usually from $.data).\nrequest('GET', 'internalLocations', {\n  query: { 'location.id': '6c6f632d6465706f742d626f00000000' },\n});"
+    },
+    "List Purchase Orders": {
+      "description": "Lists purchase orders placed with suppliers, with their totals, e.g. to sync to a finance system.",
+      "code": "// List purchase orders that have been placed.\nget('purchaseOrders', {\n  query: { status: 'PLACED', max: 100 },\n});"
+    },
+    "Find A Line Item": {
+      "description": "Reads one line of a stock movement, e.g. to follow up a quantity that was changed.",
+      "code": "// Read one line item. The id is an example (usually from $.data).\nrequest('GET', 'stockMovementItems/736d692d303030322d31000000000000');"
     }
   }
 }

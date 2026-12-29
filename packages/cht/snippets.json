@@ -2,49 +2,117 @@
   "CREATE": {
     "Create Person": {
       "description": "Registers a new person (e.g. a patient) under a household or health facility.",
-      "code": "// Register a new patient under an existing household/place.\npost('/api/v1/person', {\n  name: $.data.fullName,\n  type: 'person', // or a configured contact_type id, e.g. 'patient'\n  parent: $.data.householdId, // uuid of the parent place\n  date_of_birth: $.data.dateOfBirth, // 'YYYY-MM-DD'\n  sex: $.data.sex, // 'female' | 'male'\n  phone: $.data.phone, // e.g. '+254712345678'\n});"
+      "code": "// Register a new patient under an existing household/place.\npost('/api/v1/person', {\n  name: $.data.fullName,\n  type: 'person', // or a configured contact_type id, e.g. 'patient'\n  parent: 'clinic-0001', // id of the household or facility they belong to\n  date_of_birth: '1996-08-02', // 'YYYY-MM-DD'\n  sex: 'female', // 'female' | 'male'\n  phone: '+23276123456',\n});"
     },
     "Create Place": {
       "description": "Creates a place in the CHT hierarchy, such as a household under a CHW area.",
-      "code": "// Create a household under a community health worker's area.\npost('/api/v1/place', {\n  name: `${$.data.familyName} Household`,\n  type: 'clinic', // household level in the default hierarchy\n  parent: $.data.chwAreaId, // uuid of the parent place\n  place_id: $.data.externalHouseholdId, // optional external id\n});"
+      "code": "// Create a household under a community health worker's area.\npost('/api/v1/place', {\n  name: `${$.data.familyName} Household`,\n  type: 'clinic', // household level in the default hierarchy\n  parent: 'hc-ngelehun', // id of the parent place\n  contact: 'person-chw-0001', // optional: the household's primary contact\n  place_id: $.data.externalHouseholdId, // optional external id\n});"
     },
     "Create Report": {
-      "description": "Submits a JSON form report (e.g. a pregnancy registration) to CHT.",
-      "code": "// Submit a JSON report against a configured form.\npost('/api/v2/records', {\n  _meta: {\n    form: 'P', // form code, e.g. pregnancy registration\n    from: $.data.chwPhone, // reporting phone number\n    reported_date: Date.now(),\n  },\n  patient_id: $.data.patientId,\n  lmp: $.data.weeksSinceLmp, // form fields: strings or numbers only\n});"
+      "description": "Submits a report against an installed app form (e.g. a pregnancy registration).",
+      "code": "// Submit a pregnancy report on behalf of a health worker.\npost('/api/v1/report', {\n  form: 'pregnancy', // must be a form installed on the server\n  contact: 'person-chw-0001', // id of the person who submits it\n  fields: {\n    patient_id: 'person-patient-0001',\n    lmp_date: '2025-02-01',\n    edd: '2025-11-08',\n  },\n});"
+    },
+    "Create SMS Form Record": {
+      "description": "Submits a record for a form that health workers can also send by SMS.",
+      "code": "// Submit a JSON record against an SMS form configured in app settings.\npost('/api/v2/records', {\n  _meta: {\n    form: 'P', // form code in app settings, e.g. pregnancy registration\n    from: '+23276000001', // phone number of the reporting health worker\n    reported_date: Date.now(),\n  },\n  // The form's fields: strings or numbers only.\n  patient_id: '55121',\n  lmp: 12,\n});"
     },
     "Update Person": {
       "description": "Updates an existing person's details, e.g. a new phone number.",
-      "code": "// Update a person's record. Use request() because put() takes no body.\nrequest(\n  // 1) HTTP method.\n  'PUT',\n  // 2) Path to the person.\n  `/api/v1/person/${$.data.personId}`,\n  // 3) The full current record with the changed fields. _id, _rev and type\n  //    are required; type, parent and contact_type must keep their values.\n  {\n    ...$.data.person, // current record, from a prior get\n    name: $.data.fullName,\n    phone: $.data.phone,\n  }\n);"
+      "code": "// An update replaces the whole record, so read the current one first.\nget('/api/v1/person/person-patient-0001');\n\n// Send it back with the changes. _rev, type, parent and reported_date must\n// stay as they were. Use request(): put() takes no body argument.\nrequest('PUT', `/api/v1/person/${$.data._id}`, {\n  ...$.data,\n  phone: '+23276000099',\n});"
+    },
+    "Verify Report": {
+      "description": "Marks a report as reviewed and correct, e.g. after a supervisor checked it.",
+      "code": "// Read the report, then send it back marked as verified.\nget('/api/v1/report/report-anc-0001');\n\nrequest('PUT', `/api/v1/report/${$.data._id}`, {\n  ...$.data,\n  verified: true, // false: reviewed, and has errors\n});"
     },
     "Create User": {
       "description": "Creates a CHT user account for a community health worker linked to their place.",
-      "code": "// Create an offline user for a new community health worker.\npost('/api/v3/users', {\n  username: $.data.username, // e.g. 'chw_amina'\n  fullname: $.data.fullName,\n  roles: ['chw'],\n  place: $.data.chwAreaId, // place the CHW is assigned to\n  contact: $.data.personId, // their person record\n  phone: $.data.phone,\n  token_login: true, // send a magic login link instead of a password\n});"
+      "code": "// Create an offline user for a new community health worker.\npost('/api/v3/users', {\n  username: 'chw_mariama', // lower case letters, numbers, _ and -\n  fullname: $.data.fullName,\n  roles: ['chw'],\n  place: 'hc-ngelehun', // place the CHW is assigned to\n  contact: 'person-chw-0001', // their person record, inside that place\n  phone: '+23276123456',\n  token_login: true, // text a login link instead of setting a password\n});"
+    },
+    "Create Many Users": {
+      "description": "Creates several user accounts in one call, reporting which ones failed.",
+      "code": "// Create users in bulk. The rest are still created when one fails.\n// The adaptor cannot send a bare array, so stringify it.\npost(\n  '/api/v2/users',\n  JSON.stringify([\n    { username: 'officer_bo', password: 'choose-A-strong-1', roles: ['program_officer'] },\n    { username: 'officer_kenema', password: 'choose-A-strong-2', roles: ['program_officer'] },\n  ])\n);\n\n// Failed rows come back as { error } in the same position.\nfn(state => {\n  state.failed = state.data.filter(row => row.error);\n  return state;\n});"
+    },
+    "Bulk Write Documents": {
+      "description": "Writes many documents to the CHT database at once, e.g. an initial import of patients.",
+      "code": "// Write documents straight to CouchDB. This skips the API's checks, so set\n// type, reported_date and the parent chain yourself.\npost('/medic/_bulk_docs', {\n  docs: [\n    {\n      _id: 'person-import-0001', // your own id makes the import repeatable\n      type: 'person',\n      name: 'Fatu Conteh',\n      reported_date: Date.now(),\n      parent: {\n        _id: 'clinic-0001',\n        parent: { _id: 'hc-ngelehun', parent: { _id: 'district-bo' } },\n      },\n    },\n  ],\n});\n\n// A document that already exists comes back with error: 'conflict'.\nfn(state => {\n  state.conflicts = state.data.filter(row => row.error);\n  return state;\n});"
+    },
+    "Exchange SMS": {
+      "description": "Delivers incoming text messages to CHT and collects the ones it wants sent, acting as the SMS gateway.",
+      "code": "// Act as the SMS gateway: hand over what arrived, get back what to send.\npost('/api/sms', {\n  messages: [\n    { id: 'gw-0001', from: '+23276000002', content: 'I have a fever' },\n  ],\n  updates: [], // e.g. { id: 'message-uuid', status: 'DELIVERED' }\n});\n\n// Each message in $.data.messages has { id, to, content }."
+    },
+    "Save Sync Cursor": {
+      "description": "Stores the last change a workflow has processed on the CHT server itself.",
+      "code": "// Keep the cursor in a local document: it never syncs to phones and does\n// not show up in the changes feed.\nrequest('PUT', '/medic/_local/openfn-cursor', {\n  last_seq: $.data.last_seq,\n});"
     }
   },
   "SEARCH": {
+    "Get Changes Since Last Run": {
+      "description": "Fetches every document added or changed since the previous run, to sync CHT to another system.",
+      "code": "// Fetch what changed since the last run, with the documents included.\nget('/medic/_changes', {\n  query: {\n    since: $.lastSeq ?? 0,\n    include_docs: true,\n    limit: 100,\n  },\n});\n\n// Remember where to start next time, and keep only reports.\nfn(state => ({\n  ...state,\n  lastSeq: state.data.last_seq,\n  reports: state.data.results\n    .map(change => change.doc)\n    .filter(doc => doc.type === 'data_record' && doc.form),\n}));"
+    },
+    "Export DHIS2 Data Values": {
+      "description": "Gets a month of CHW targets as a DHIS2 dataValueSet, ready to post to DHIS2.",
+      "code": "// Targets summed by DHIS2 org unit and data element. Needs dhis_data_sets\n// and target data elements in app settings, and org units on contacts.\nget('/api/v2/export/dhis', {\n  query: {\n    'filters[dataSet]': 'VMuFODsyWaO',\n    // Any moment in the month to export, in epoch milliseconds.\n    'filters[date][from]': Date.UTC(2024, 3, 1),\n  },\n});"
+    },
     "Export Reports": {
-      "description": "Exports submitted reports for selected forms within a date range, e.g. to push to DHIS2.",
-      "code": "// Export reports for given forms within a date range.\nget('/api/v2/export/reports', {\n  query: {\n    filters: {\n      forms: { selected: [{ code: 'pregnancy' }, { code: 'delivery' }] },\n      // Epoch milliseconds.\n      date: { from: $.data.fromMs, to: $.data.toMs },\n    },\n  },\n});"
+      "description": "Exports submitted reports for selected forms within a date range, as CSV.",
+      "code": "// Export reports for given forms within a date range.\nget('/api/v2/export/reports', {\n  // Write filters as flat, bracketed keys. A nested object is dropped from the\n  // URL without an error, and the export then holds every report.\n  query: {\n    'filters[forms][selected][0][code]': 'pregnancy',\n    'filters[forms][selected][1][code]': 'delivery',\n    'filters[date][from]': Date.UTC(2024, 0, 1), // epoch milliseconds\n    'filters[date][to]': Date.UTC(2024, 11, 31),\n  },\n  parseAs: 'text', // the response is CSV\n});"
     },
     "Export Contacts": {
-      "description": "Exports contacts matching a free-text search.",
-      "code": "// Export contacts that match a search term.\nget('/api/v2/export/contacts', {\n  query: {\n    filters: { search: $.data.searchTerm },\n  },\n});"
+      "description": "Exports contacts matching a free-text search, as CSV.",
+      "code": "// Export contacts that match a search term.\nget('/api/v2/export/contacts', {\n  // A flat key: a nested filters object would be dropped, exporting everyone.\n  query: { 'filters[search]': 'jane' },\n  parseAs: 'text', // the response is CSV\n});"
     },
     "List Persons By Type": {
       "description": "Lists persons of a given contact type, page by page.",
-      "code": "// List persons of one contact type (paginated with a cursor).\nget('/api/v1/person', {\n  query: {\n    type: 'person', // contact_type id to fetch\n    limit: 100,\n    cursor: $.data.nextCursor, // omit for the first page\n  },\n});"
+      "code": "// List persons of one contact type, a page at a time.\nget('/api/v1/person', {\n  query: { type: 'person', limit: 100 }, // type: a contact_type id\n});\n\n// $.data.data holds the page. For the next one, add cursor: $.data.cursor\n// to the query; it is null on the last page."
     },
-    "Get Person By ID": {
-      "description": "Fetches a single person record by its uuid.",
-      "code": "// Fetch a person by uuid.\nget(`/api/v1/person/${$.data.personId}`);"
+    "Get Person With Household": {
+      "description": "Fetches a person along with their household and health facility in full.",
+      "code": "// with_lineage replaces the parent ids with the full place records.\nget('/api/v1/person/person-patient-0001', {\n  query: { with_lineage: true },\n});"
+    },
+    "List Households": {
+      "description": "Lists the households on the server, page by page.",
+      "code": "// List places of one type: 'clinic' is a household in the default hierarchy.\nget('/api/v1/place', {\n  query: { type: 'clinic', limit: 100 },\n});"
     },
     "Find Contacts By Phone": {
       "description": "Finds contacts registered with a given phone number.",
-      "code": "// Find contacts by phone number (e.g. from an incoming SMS).\nget('/api/v1/contacts-by-phone', {\n  query: { phone: $.data.phone },\n});"
+      "code": "// Find who a phone number belongs to (e.g. from an incoming SMS).\n// Answers 404 when nobody has it.\nget('/api/v1/contacts-by-phone', {\n  query: { phone: '+23276000001' },\n});"
+    },
+    "Get Reports By Form": {
+      "description": "Fetches the full reports submitted for one form.",
+      "code": "// 1) Find the ids of the reports for a form (needs CHT 5.3).\nget('/api/v1/report/uuid', {\n  query: { form: 'pregnancy', limit: 100 },\n});\n\n// 2) Fetch those reports.\nget('/api/v1/report', state => ({\n  query: { ids: state.data.data.join(',') },\n}));"
+    },
+    "Get Reports With Patients": {
+      "description": "Fetches documents by id with their contacts, patients and places filled in.",
+      "code": "// Hydrate up to a few hundred documents in one call. An id that does not\n// exist comes back as { id, error: 'not_found' }.\npost('/api/v1/hydrate', {\n  doc_ids: ['report-anc-0001', 'report-delivery-0001'],\n});"
+    },
+    "Query Documents": {
+      "description": "Finds documents by any field, returning only the fields you need.",
+      "code": "// Query CouchDB with a selector (admin or online users only).\npost('/medic/_find', {\n  selector: {\n    type: 'data_record',\n    form: 'pregnancy',\n    reported_date: { $gte: Date.UTC(2024, 0, 1) },\n  },\n  fields: ['_id', 'reported_date', 'fields.patient_id'],\n  limit: 100, // 25 if left out\n});"
+    },
+    "List People In Household": {
+      "description": "Lists everyone registered in one household, using one of CHT's own database views.",
+      "code": "// Keys in a view query are JSON, so stringify them.\nget('/medic/_design/medic-client/_view/contacts_by_parent', {\n  query: {\n    key: JSON.stringify(['clinic-0001', 'person']),\n    include_docs: true,\n  },\n});"
     },
     "Get Targets": {
       "description": "Fetches CHW performance targets, e.g. for programme dashboards.",
-      "code": "// Fetch target documents (CHW performance indicators) for one contact.\nget('/api/v1/target', {\n  query: {\n    contact_id: $.data.chwContactId, // or contact_ids: 'id1,id2'\n    reporting_period: $.data.reportingPeriod, // required, e.g. '2025-09'\n    limit: 100,\n  },\n});"
+      "code": "// Fetch target documents (CHW performance indicators) for one contact.\nget('/api/v1/target', {\n  query: {\n    contact_id: 'person-chw-0001', // or contact_ids: 'id1,id2'\n    reporting_period: '2024-04', // required\n    limit: 100,\n  },\n});"
+    },
+    "List Users At Facility": {
+      "description": "Lists the user accounts assigned to a facility.",
+      "code": "// List accounts for one place. Leave the query out for every user.\nget('/api/v2/users', {\n  query: { facility_id: 'hc-ngelehun' },\n});"
+    },
+    "List Installed Forms": {
+      "description": "Lists the forms installed on the server, to check one exists before submitting to it.",
+      "code": "// Returns file names such as 'pregnancy.xml'.\nget('/api/v1/forms');"
+    },
+    "Check Server Health": {
+      "description": "Fetches monitoring metrics, e.g. to alert when text messages pile up unsent.",
+      "code": "// Fetch metrics and raise an alert when many messages are waiting.\nget('/api/v2/monitoring');\n\nfn(state => {\n  const { due } = state.data.messaging.outgoing.total;\n  state.alert = due > 500 ? `${due} messages waiting to be sent` : null;\n  return state;\n});"
+    },
+    "Check Credentials": {
+      "description": "Shows which user the credential logs in as, and their roles.",
+      "code": "// Who does CHT think I am?\nget('/_session');"
     }
   }
 }

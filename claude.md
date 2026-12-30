@@ -27,7 +27,7 @@ repo owns the third:
 
 **The goal here is every spec resource covered by at least one snippet that
 runs clean.** A "resource" is a `##` group in the adaptor's `endpoints.md` in
-openfn-api-specs. Today: 401 of 2,348 resources (17.1%) across 67 measured
+openfn-api-specs. Today: 468 of 2,637 resources (17.7%) across 69 measured
 adaptors. Steer by it:
 
 - **Pick work** from the Overview page's coverage table (sort by snippets):
@@ -40,9 +40,13 @@ adaptors. Steer by it:
   (calls that match no spec operation), is either wrong or has found a spec
   gap. Check the adaptor source and vendor docs to tell which; a real gap
   belongs in openfn-api-specs.
-- **"Not measured" is not 0%.** Adaptors with no openfn-mocker mock (33 today)
+- **"Not measured" is not 0%.** Adaptors with no openfn-mocker mock (31 today)
   can't have their snippets run. Their next step is a mock in openfn-mocker,
   not more snippets here.
+- **"Ran clean" is not "right".** A snippet can pass while sending an empty
+  record (`$.data.x` inside a builder such as fhir-4's `b.patient({...})`),
+  sending nothing (`delete('...')` is a JavaScript keyword), or finding no
+  results. Read what it got back: `--work=<dir>` keeps each run's `out.json`.
 - **Every snippet change re-measures.** After editing `snippets.json`, run
   `npm run snippets:check -- --adaptor=<a>` (see below) and commit the
   regenerated `snippet-coverage.json` with the change. The PR description gives

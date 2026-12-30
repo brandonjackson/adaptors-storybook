@@ -2,45 +2,85 @@
   "CREATE": {
     "Create Patient": {
       "description": "Registers a new Patient resource from an incoming registration record.",
-      "code": "// Create a Patient resource from a registration form submission.\ncreate(\n  // 1) The FHIR resource type (also used as the request path).\n  'Patient',\n  // 2) The resource body; resourceType is added for you.\n  {\n    identifier: [\n      {\n        system: 'http://moh.example.org/fhir/NamingSystem/national-id',\n        value: $.data.nationalId,\n      },\n    ],\n    name: [{ use: 'official', family: $.data.lastName, given: [$.data.firstName] }],\n    gender: $.data.sex, // 'male' | 'female' | 'other' | 'unknown'\n    birthDate: $.data.dateOfBirth, // YYYY-MM-DD\n    telecom: [{ system: 'phone', value: $.data.phone, use: 'mobile' }],\n  }\n);"
+      "code": "// Create a Patient resource from a registration form submission.\ncreate(\n  // 1) The FHIR resource type (also used as the request path).\n  'Patient',\n  // 2) The resource body; resourceType is added for you.\n  {\n    identifier: [{ system: 'http://example.org/mrn', value: $.data.nationalId }],\n    name: [{ use: 'official', family: $.data.lastName, given: [$.data.firstName] }],\n    // Codes and dates must be exact, or the server refuses the whole resource.\n    gender: 'female', // 'male' | 'female' | 'other' | 'unknown'\n    birthDate: '1996-03-15', // YYYY-MM-DD\n    telecom: [{ system: 'phone', value: $.data.phone, use: 'mobile' }],\n  }\n);"
     },
     "Create Observation": {
       "description": "Records a vital sign or lab result as an Observation linked to a patient.",
-      "code": "// Record a body weight measurement for a patient.\ncreate('Observation', {\n  status: 'final',\n  category: [\n    {\n      coding: [\n        {\n          system: 'http://terminology.hl7.org/CodeSystem/observation-category',\n          code: 'vital-signs',\n        },\n      ],\n    },\n  ],\n  // LOINC code for body weight.\n  code: { coding: [{ system: 'http://loinc.org', code: '29463-7', display: 'Body weight' }] },\n  subject: { reference: `Patient/${$.data.patientId}` },\n  effectiveDateTime: $.data.visitDate,\n  valueQuantity: { value: $.data.weightKg, unit: 'kg', system: 'http://unitsofmeasure.org', code: 'kg' },\n});"
+      "code": "// Record a body weight measurement for a patient.\ncreate('Observation', {\n  status: 'final',\n  category: [\n    {\n      coding: [\n        {\n          system: 'http://terminology.hl7.org/CodeSystem/observation-category',\n          code: 'vital-signs',\n        },\n      ],\n    },\n  ],\n  // LOINC code for body weight.\n  code: { coding: [{ system: 'http://loinc.org', code: '29463-7', display: 'Body weight' }] },\n  subject: { reference: 'Patient/pat-1' },\n  effectiveDateTime: '2024-05-02T08:35:00Z', // a time needs a zone: Z or +02:00\n  // value must be a number: use Number() on form input.\n  valueQuantity: { value: 61.5, unit: 'kg', system: 'http://unitsofmeasure.org', code: 'kg' },\n});"
     },
     "Create Immunization": {
       "description": "Records a vaccine dose given to a patient.",
-      "code": "// Record a vaccine dose administered at a clinic.\ncreate('Immunization', {\n  status: 'completed',\n  // CVX code for the vaccine given (e.g. 20 = DTaP).\n  vaccineCode: { coding: [{ system: 'http://hl7.org/fhir/sid/cvx', code: $.data.cvxCode }] },\n  patient: { reference: `Patient/${$.data.patientId}` },\n  occurrenceDateTime: $.data.dateGiven,\n  lotNumber: $.data.lotNumber,\n  location: { reference: `Location/${$.data.facilityId}` },\n  protocolApplied: [{ doseNumberPositiveInt: $.data.doseNumber }],\n});"
+      "code": "// Record a vaccine dose administered at a clinic.\ncreate('Immunization', {\n  status: 'completed',\n  // CVX code for the vaccine given (62 = HPV).\n  vaccineCode: { coding: [{ system: 'http://hl7.org/fhir/sid/cvx', code: '62' }] },\n  patient: { reference: 'Patient/pat-3' },\n  occurrenceDateTime: '2024-04-15',\n  lotNumber: $.data.lotNumber,\n  location: { reference: 'Location/loc-1' },\n  protocolApplied: [{ doseNumberPositiveInt: 2 }],\n});"
     },
     "Create Encounter": {
       "description": "Logs a clinic visit as an Encounter for a patient.",
-      "code": "// Log an outpatient visit for a patient.\ncreate('Encounter', {\n  status: 'finished',\n  class: {\n    system: 'http://terminology.hl7.org/CodeSystem/v3-ActCode',\n    code: 'AMB',\n    display: 'ambulatory',\n  },\n  subject: { reference: `Patient/${$.data.patientId}` },\n  period: { start: $.data.checkInTime, end: $.data.checkOutTime },\n  serviceProvider: { reference: `Organization/${$.data.facilityId}` },\n});"
+      "code": "// Log an outpatient visit for a patient.\ncreate('Encounter', {\n  status: 'finished',\n  class: {\n    system: 'http://terminology.hl7.org/CodeSystem/v3-ActCode',\n    code: 'AMB',\n    display: 'ambulatory',\n  },\n  subject: { reference: 'Patient/pat-1' },\n  period: { start: '2024-05-02T08:30:00Z', end: '2024-05-02T08:55:00Z' },\n  serviceProvider: { reference: 'Organization/org-1' },\n});"
     },
     "Submit Transaction Bundle": {
       "description": "Creates a patient and their encounter together in one atomic transaction.",
-      "code": "// Create a Patient and an Encounter in one transaction.\n// The urn:uuid fullUrl lets the Encounter reference the new Patient.\ncreateTransactionBundle([\n  {\n    fullUrl: 'urn:uuid:7f1c2d6e-1b2a-4c3d-9e8f-0a1b2c3d4e5f',\n    resource: {\n      resourceType: 'Patient',\n      name: [{ family: $.data.lastName, given: [$.data.firstName] }],\n      birthDate: $.data.dateOfBirth,\n    },\n    request: { method: 'POST', url: 'Patient' },\n  },\n  {\n    resource: {\n      resourceType: 'Encounter',\n      status: 'finished',\n      class: { system: 'http://terminology.hl7.org/CodeSystem/v3-ActCode', code: 'AMB' },\n      subject: { reference: 'urn:uuid:7f1c2d6e-1b2a-4c3d-9e8f-0a1b2c3d4e5f' },\n    },\n    request: { method: 'POST', url: 'Encounter' },\n  },\n]);"
+      "code": "// Create a Patient and an Encounter in one transaction: both, or neither.\n// The urn:uuid fullUrl lets the Encounter reference the new Patient.\ncreateTransactionBundle([\n  {\n    fullUrl: 'urn:uuid:7f1c2d6e-1b2a-4c3d-9e8f-0a1b2c3d4e5f',\n    resource: {\n      resourceType: 'Patient',\n      name: [{ family: $.data.lastName, given: [$.data.firstName] }],\n      birthDate: '1990-01-01',\n    },\n    request: { method: 'POST', url: 'Patient' },\n  },\n  {\n    resource: {\n      resourceType: 'Encounter',\n      status: 'finished',\n      class: { system: 'http://terminology.hl7.org/CodeSystem/v3-ActCode', code: 'AMB' },\n      subject: { reference: 'urn:uuid:7f1c2d6e-1b2a-4c3d-9e8f-0a1b2c3d4e5f' },\n    },\n    request: { method: 'POST', url: 'Encounter' },\n  },\n]);"
     },
     "Submit Claim For Adjudication": {
-      "description": "Posts a Claim to the server's $submit operation.",
-      "code": "// Submit a Claim for adjudication via the $submit operation.\npost(\n  // 1) Path relative to the FHIR base URL.\n  'Claim/$submit',\n  // 2) The Claim resource.\n  {\n    resourceType: 'Claim',\n    status: 'active',\n    type: { coding: [{ system: 'http://terminology.hl7.org/CodeSystem/claim-type', code: 'professional' }] },\n    use: 'claim',\n    patient: { reference: `Patient/${$.data.patientId}` },\n    created: new Date().toISOString(),\n    provider: { reference: `Organization/${$.data.facilityId}` },\n    priority: { coding: [{ code: 'normal' }] },\n    insurance: [{ sequence: 1, focal: true, coverage: { reference: `Coverage/${$.data.coverageId}` } }],\n  }\n);"
+      "description": "Posts a Claim to the server's $submit operation and gets the ClaimResponse back.",
+      "code": "// Submit a Claim for adjudication via the $submit operation.\npost(\n  // 1) Path relative to the FHIR base URL.\n  'Claim/$submit',\n  // 2) The Claim resource.\n  {\n    resourceType: 'Claim',\n    status: 'active',\n    type: { coding: [{ system: 'http://terminology.hl7.org/CodeSystem/claim-type', code: 'professional' }] },\n    use: 'claim',\n    patient: { reference: 'Patient/pat-1' },\n    created: new Date().toISOString(),\n    provider: { reference: 'Organization/org-1' },\n    priority: { coding: [{ code: 'normal' }] },\n    insurance: [{ sequence: 1, focal: true, coverage: { reference: 'Coverage/cov-1' } }],\n    item: [\n      {\n        sequence: 1,\n        productOrService: { text: 'Outpatient consultation' },\n        net: { value: 30, currency: 'USD' },\n      },\n    ],\n  }\n);"
+    },
+    "Create Patient Once": {
+      "description": "Registers a patient only if no patient has that identifier yet, so a retried job makes no duplicate.",
+      "code": "// If-None-Exist makes this safe to run twice: the server creates the patient\n// only when the search finds none, and returns the existing one otherwise.\ncreate(\n  'Patient',\n  {\n    identifier: [{ system: 'http://example.org/mrn', value: 'MRN-001' }],\n    name: [{ family: 'Doe', given: ['Jane'] }],\n  },\n  { headers: { 'If-None-Exist': 'identifier=http://example.org/mrn|MRN-001' } }\n);"
+    },
+    "Upsert Patient By Identifier": {
+      "description": "Updates the patient with a given identifier, or creates one if there is none.",
+      "code": "// Conditional update: the search in `query` picks the patient to replace.\n// No match creates one; more than one match is an error (412).\nrequest('PUT', 'Patient', {\n  query: { identifier: 'http://example.org/mrn|MRN-002' },\n  body: {\n    resourceType: 'Patient',\n    identifier: [{ system: 'http://example.org/mrn', value: 'MRN-002' }],\n    name: [{ use: 'official', family: 'Smith', given: ['John'] }],\n    gender: 'male',\n    birthDate: '1988-07-22',\n  },\n});"
+    },
+    "Change One Field": {
+      "description": "Changes a phone number without sending the rest of the patient.",
+      "code": "// JSON Patch changes only what it names, so nothing else can be overwritten.\nrequest('PATCH', 'Patient/pat-1', {\n  headers: { 'content-type': 'application/json-patch+json' },\n  // A patch is a list, and the adaptor only encodes objects: stringify it.\n  body: JSON.stringify([\n    { op: 'replace', path: '/telecom/0/value', value: '+23276000009' },\n  ]),\n});"
+    },
+    "Record Diagnosis": {
+      "description": "Adds a diagnosis to a patient as an active Condition.",
+      "code": "// Record a malaria diagnosis (SNOMED CT code).\ncreate('Condition', {\n  clinicalStatus: {\n    coding: [{ system: 'http://terminology.hl7.org/CodeSystem/condition-clinical', code: 'active' }],\n  },\n  code: {\n    coding: [{ system: 'http://snomed.info/sct', code: '61462000', display: 'Malaria' }],\n    text: 'Malaria',\n  },\n  subject: { reference: 'Patient/pat-2' },\n  onsetDateTime: '2024-03-08',\n});"
+    },
+    "Order Lab Test": {
+      "description": "Orders a lab test for a patient as a ServiceRequest.",
+      "code": "// Order a test. The lab links its results back through basedOn.\ncreate('ServiceRequest', {\n  status: 'active',\n  intent: 'order',\n  code: { coding: [{ system: 'http://loinc.org', code: '4548-4', display: 'Hemoglobin A1c' }] },\n  subject: { reference: 'Patient/pat-1' },\n  requester: { reference: 'Practitioner/prac-2' },\n  authoredOn: '2024-05-02T08:50:00Z',\n});"
+    },
+    "Book Appointment": {
+      "description": "Finds the next free slot in a schedule and books it.",
+      "code": "// Find the first free slot in a schedule.\nget('Slot', { schedule: 'Schedule/sched-1', status: 'free', _sort: 'start', _count: 1 });\n\n// Book it. Each entry in a search result holds one resource.\ncreate('Appointment', state => {\n  const slot = state.data.entry[0].resource;\n  return {\n    status: 'booked',\n    start: slot.start,\n    end: slot.end,\n    slot: [{ reference: `Slot/${slot.id}` }],\n    participant: [{ actor: { reference: 'Patient/pat-1' }, status: 'accepted' }],\n  };\n});"
+    },
+    "Submit Form Answers": {
+      "description": "Saves answers to a form as a QuestionnaireResponse.",
+      "code": "// Look up the form by its title, then answer it.\nget('Questionnaire', { title: 'TB', status: 'active' });\n\ncreate('QuestionnaireResponse', state => ({\n  questionnaire: state.data.entry[0].resource.url,\n  status: 'completed',\n  subject: { reference: 'Patient/pat-1' },\n  authored: '2024-05-02T08:45:00Z',\n  // linkId must match the form's questions.\n  item: [{ linkId: 'cough', answer: [{ valueBoolean: false }] }],\n}));"
+    },
+    "Assign Follow-up Task": {
+      "description": "Asks a health worker to visit a patient.",
+      "code": "// Create a Task for a health worker to act on.\ncreate('Task', {\n  status: 'requested',\n  intent: 'order',\n  priority: 'urgent',\n  description: 'Home visit: missed appointment',\n  for: { reference: 'Patient/pat-1' },\n  owner: { reference: 'Practitioner/prac-1' },\n  authoredOn: '2024-05-02T09:00:00Z',\n});"
+    },
+    "Subscribe To New Patients": {
+      "description": "Asks the server to call an OpenFn webhook whenever a patient is added or changed.",
+      "code": "// Needs a server with subscriptions turned on. It answers 'requested', and\n// moves the subscription to 'active' once it is running.\ncreate('Subscription', {\n  status: 'requested',\n  reason: 'Send new patients to OpenFn',\n  criteria: 'Patient?', // any search: only matching resources are sent\n  channel: {\n    type: 'rest-hook',\n    endpoint: 'https://app.openfn.org/i/your-webhook-id',\n    payload: 'application/fhir+json',\n  },\n});"
+    },
+    "Tag Patient As Synced": {
+      "description": "Tags a patient once it has been copied to another system.",
+      "code": "// Add a tag without touching the patient's data or making a new version.\npost('Patient/pat-1/$meta-add', {\n  resourceType: 'Parameters',\n  parameter: [\n    {\n      name: 'meta',\n      valueMeta: { tag: [{ system: 'http://example.org/fhir/tags', code: 'synced' }] },\n    },\n  ],\n});\n\n// Next time, fetch only the patients without it.\nget('Patient', { '_tag:not': 'http://example.org/fhir/tags|synced' });"
     }
   },
   "SEARCH": {
     "Get Patient By ID": {
       "description": "Reads a single Patient resource by its logical id.",
-      "code": "// Read one Patient by id.\nget(`Patient/${$.data.patientId}`);"
+      "code": "// Read one Patient by id.\nget('Patient/pat-1');"
     },
     "Search Patients By Identifier": {
       "description": "Finds patients matching a national ID or other business identifier.",
-      "code": "// Look up a patient by national ID before deciding to create or update.\nget('Patient', {\n  // FHIR token search: system|value\n  identifier: `http://moh.example.org/fhir/NamingSystem/national-id|${$.data.nationalId}`,\n  _count: 10,\n});"
+      "code": "// Look up a patient by medical record number.\nget('Patient', {\n  // FHIR token search: system|value\n  identifier: 'http://example.org/mrn|MRN-001',\n});\n\n// A search with no match has no `entry` at all, so guard for it.\nfn(state => ({\n  ...state,\n  patient: state.data.entry?.[0]?.resource ?? null,\n}));"
     },
     "Search Recently Updated Observations": {
       "description": "Pulls observations changed since the last sync, newest first.",
-      "code": "// Fetch observations for a patient updated since the last run.\nget('Observation', {\n  subject: `Patient/${$.data.patientId}`,\n  _lastUpdated: `gt${$.lastSyncTime || '2026-01-01T00:00:00Z'}`,\n  _sort: '-_lastUpdated',\n  _count: 100,\n});"
+      "code": "// Fetch observations for a patient updated since the last run.\nget('Observation', {\n  subject: 'Patient/pat-1',\n  _lastUpdated: `gt${$.lastSyncTime || '2024-01-01T00:00:00Z'}`,\n  _sort: '-_lastUpdated',\n  _count: 100,\n});"
     },
     "Get Patient Everything": {
       "description": "Fetches a patient's full record (encounters, observations, etc.) with $everything.",
-      "code": "// Fetch everything held about one patient as a Bundle.\nget(`Patient/${$.data.patientId}/$everything`, {\n  _count: 200,\n});"
+      "code": "// Fetch everything held about one patient as a Bundle.\nget('Patient/pat-1/$everything', {\n  _count: 200,\n});"
     },
     "Get Claims With Patients": {
       "description": "Lists recent Claims and includes the referenced Patient resources.",
@@ -48,7 +88,123 @@
     },
     "Search Immunizations For Patient": {
       "description": "Lists the vaccines a patient has received.",
-      "code": "// List a patient's immunization history.\nget('Immunization', {\n  patient: `Patient/${$.data.patientId}`,\n  status: 'completed',\n  _sort: 'date',\n});"
+      "code": "// List a patient's immunization history, oldest first.\nget('Immunization', {\n  patient: 'Patient/pat-3',\n  status: 'completed',\n  _sort: 'date',\n});"
+    },
+    "Get Vaccines Due": {
+      "description": "Checks which vaccines a child is due.",
+      "code": "// The server's forecast for one child.\nget('ImmunizationRecommendation', { patient: 'Patient/pat-3' });\n\nfn(state => {\n  state.due = (state.data.entry ?? [])\n    .flatMap(entry => entry.resource.recommendation)\n    .filter(rec => rec.forecastStatus.coding.some(c => c.code === 'due'));\n  return state;\n});"
+    },
+    "Get Latest Vital Signs": {
+      "description": "Gets the most recent reading of each kind for a patient.",
+      "code": "// $lastn groups observations by code and returns the newest of each.\nget('Observation/$lastn', {\n  patient: 'Patient/pat-1',\n  category: 'vital-signs',\n  max: 1,\n});"
+    },
+    "Find Patients With High Blood Pressure": {
+      "description": "Finds patients by a value recorded in their observations.",
+      "code": "// Systolic readings over 150, together with the patients they belong to.\nget('Observation', {\n  'component-code': 'http://loinc.org|8480-6',\n  'component-value-quantity': 'gt150',\n  _include: 'Observation:patient',\n});\n\n// Included resources are marked in search.mode.\nfn(state => {\n  state.patients = (state.data.entry ?? [])\n    .filter(entry => entry.search.mode === 'include')\n    .map(entry => entry.resource);\n  return state;\n});"
+    },
+    "List A Patient's Problems, Allergies And Medicines": {
+      "description": "Gathers what a referral letter needs: active diagnoses, allergies and prescriptions.",
+      "code": "// Active diagnoses.\nget('Condition', { patient: 'pat-1', 'clinical-status': 'active' });\nfn(state => ({ ...state, conditions: state.data.entry ?? [] }));\n\n// Allergies.\nget('AllergyIntolerance', { patient: 'pat-1' });\nfn(state => ({ ...state, allergies: state.data.entry ?? [] }));\n\n// Current prescriptions, with the medicine each one names.\nget('MedicationRequest', {\n  patient: 'pat-1',\n  status: 'active',\n  _include: 'MedicationRequest:medication',\n});"
+    },
+    "Get Lab Results For An Order": {
+      "description": "Follows a lab order to its report, results and specimen.",
+      "code": "// The report for an order, with the result values and the order itself.\nget('DiagnosticReport', {\n  'based-on': 'ServiceRequest/lab-order-1',\n  _include: ['DiagnosticReport:result', 'DiagnosticReport:based-on'],\n});\n\n// The specimen it came from.\nget('Specimen', { patient: 'Patient/pat-1', type: '119297000' });"
+    },
+    "Get Medicines Dispensed": {
+      "description": "Lists what was handed out for a prescription.",
+      "code": "// Dispenses for one prescription.\nget('MedicationDispense', {\n  prescription: 'MedicationRequest/rx-1',\n  status: 'completed',\n  _sort: '-whenhandedover',\n});\n\n// Details of the medicine.\nget('Medication/med-1');"
+    },
+    "Get Care Plan And Goals": {
+      "description": "Gets a patient's active care plans and the goals they set.",
+      "code": "// Active care plans, with their goals in the same response.\nget('CarePlan', {\n  patient: 'Patient/pat-1',\n  status: 'active',\n  _include: 'CarePlan:goal',\n});\n\n// Or list the goals directly.\nget('Goal', { patient: 'Patient/pat-1', 'lifecycle-status': 'active' });"
+    },
+    "List Procedures In A Month": {
+      "description": "Lists the procedures done for a patient in one month.",
+      "code": "// A partial date covers the whole period: 2024-02 is all of February.\nget('Procedure', { patient: 'Patient/pat-1', date: '2024-02', status: 'completed' });"
+    },
+    "List Facilities And Staff": {
+      "description": "Syncs facilities, their locations and the staff who work there.",
+      "code": "// Facilities of type healthcare provider.\nget('Organization', { type: 'prov', active: true });\n\n// Where they are.\nget('Location', { organization: 'Organization/org-1', status: 'active' });\n\n// Who works there: roles, with each person's details included.\nget('PractitionerRole', {\n  organization: 'Organization/org-1',\n  _include: 'PractitionerRole:practitioner',\n});"
+    },
+    "Find Health Worker By Staff Number": {
+      "description": "Finds a health worker by their staff or registration number.",
+      "code": "// Look up a practitioner before linking records to them.\nget('Practitioner', { identifier: 'http://example.org/fhir/health-worker-id|HW-1001' });"
+    },
+    "List Services And Devices At A Facility": {
+      "description": "Lists the services a facility offers and the devices it owns.",
+      "code": "// Services offered.\nget('HealthcareService', { organization: 'Organization/org-1', active: true });\n\n// Devices owned.\nget('Device', { organization: 'Organization/org-1' });"
+    },
+    "List Upcoming Appointments": {
+      "description": "Lists booked appointments with patient details, for reminder messages.",
+      "code": "// Booked appointments from today on, soonest first, with the patients.\nget('Appointment', {\n  status: 'booked',\n  date: `ge${new Date().toISOString().slice(0, 10)}`,\n  _sort: 'date',\n  _include: 'Appointment:patient',\n});"
+    },
+    "List Open Tasks For A Health Worker": {
+      "description": "Lists the follow-ups a health worker still has to do.",
+      "code": "// Tasks not yet done, highest priority work first in your own code.\nget('Task', {\n  owner: 'Practitioner/prac-1',\n  status: 'requested,accepted,in-progress', // commas mean \"any of\"\n  _include: 'Task:patient',\n});"
+    },
+    "Get Programme Enrolments": {
+      "description": "Lists the care programmes a patient is enrolled in.",
+      "code": "// Long-running care, such as an HIV or hypertension programme.\nget('EpisodeOfCare', { patient: 'Patient/pat-1', status: 'active' });"
+    },
+    "Get Caregivers": {
+      "description": "Finds a child's parents or caregivers and how to reach them.",
+      "code": "// People related to a patient.\nget('RelatedPerson', { patient: 'Patient/pat-3', active: true });\n\nfn(state => {\n  state.phones = (state.data.entry ?? [])\n    .flatMap(entry => entry.resource.telecom ?? [])\n    .filter(contact => contact.system === 'phone')\n    .map(contact => contact.value);\n  return state;\n});"
+    },
+    "Get Records For A Cohort": {
+      "description": "Fetches the observations of everyone in a patient group.",
+      "code": "// $everything on a Group covers all its members.\nget('Group/group-1/$everything', { _type: 'Patient,Observation' });"
+    },
+    "Get Patients On A Worklist": {
+      "description": "Fetches the patients on a list, such as this week’s home visits.",
+      "code": "// The list itself.\nget('List/list-1');\n\n// Or go straight to the patients it names.\nget('Patient', { _list: 'list-1' });"
+    },
+    "Check Insurance Cover": {
+      "description": "Checks that a patient has active cover before submitting a claim.",
+      "code": "// Active policies for the patient.\nget('Coverage', { beneficiary: 'Patient/pat-1', status: 'active' });\n\n// Ask the insurer whether the first one is in force.\npost('CoverageEligibilityRequest/$submit', state => ({\n  resourceType: 'CoverageEligibilityRequest',\n  status: 'active',\n  purpose: ['validation'],\n  patient: { reference: 'Patient/pat-1' },\n  created: '2024-05-02',\n  insurer: { reference: 'Organization/org-2' },\n  insurance: [{ coverage: { reference: `Coverage/${state.data.entry[0].resource.id}` } }],\n}));"
+    },
+    "Get Eligibility Answers": {
+      "description": "Lists the insurer’s answers to eligibility checks for a patient.",
+      "code": "// Answers received since a date, newest first.\nget('CoverageEligibilityResponse', {\n  patient: 'Patient/pat-1',\n  created: 'ge2024-01-01',\n  _sort: '-created',\n});"
+    },
+    "Get Claim Decision": {
+      "description": "Checks how a claim was settled.",
+      "code": "// The insurer's answer to one claim.\nget('ClaimResponse', { request: 'Claim/claim-1' });\n\nfn(state => {\n  const answer = state.data.entry?.[0]?.resource;\n  // outcome: 'queued' | 'complete' | 'error' | 'partial'\n  state.settled = answer?.outcome === 'complete';\n  return state;\n});"
+    },
+    "Download Patient Documents": {
+      "description": "Finds the documents on file for a patient and downloads one.",
+      "code": "// Documents on file.\nget('DocumentReference', { patient: 'Patient/pat-1', status: 'current' });\n\n// Its attachment points at a Binary, which holds the file as base64 in `data`.\nget(state => state.data.entry[0].resource.content[0].attachment.url);\n\nfn(state => {\n  state.file = { type: state.data.contentType, base64: state.data.data };\n  return state;\n});"
+    },
+    "Get Visit Summary As A Document": {
+      "description": "Gets a visit summary with everything it refers to, ready to send on.",
+      "code": "// Find the summary written for a visit.\nget('Composition', { encounter: 'Encounter/enc-1' });\n\n// $document returns it as one Bundle, with every resource it cites.\nget(state => `Composition/${state.data.entry[0].resource.id}/$document`);"
+    },
+    "Check Consent Before Sharing": {
+      "description": "Stops a workflow unless the patient has an active privacy consent.",
+      "code": "// Active consents for the patient.\nget('Consent', { patient: 'Patient/pat-1', status: 'active' });\n\nfn(state => {\n  if (!state.data.entry?.length) throw new Error('No active consent: not sharing');\n  return state;\n});"
+    },
+    "List Messages Sent To A Patient": {
+      "description": "Lists reminders already sent, so the same one is not sent twice.",
+      "code": "// Messages sent to a patient, newest first.\nget('Communication', { recipient: 'Patient/pat-1', status: 'completed', _sort: '-sent' });"
+    },
+    "Trace Who Recorded What": {
+      "description": "Finds who created a record and what happened on a day, for an audit.",
+      "code": "// Who recorded one observation.\nget('Provenance', { target: 'Observation/obs-3' });\n\n// Everything logged on a day.\nget('AuditEvent', { date: '2024-02-01', _sort: 'date' });\n\n// Each version of a patient, newest first.\nget('Patient/pat-1/_history');"
+    },
+    "Translate Local Codes": {
+      "description": "Turns a local code into SNOMED CT, and checks that a code is allowed.",
+      "code": "// What the local code means.\nget('CodeSystem/$lookup', {\n  system: 'http://example.org/fhir/CodeSystem/visit-type',\n  code: 'pnc',\n});\n\n// Its SNOMED CT equivalent, from the server's concept maps.\nget('ConceptMap/$translate', {\n  system: 'http://example.org/fhir/CodeSystem/visit-type',\n  code: 'pnc',\n});\n\n// Is it one of the codes a field accepts?\nget('ValueSet/$validate-code', {\n  url: 'http://example.org/fhir/ValueSet/maternal-visits',\n  code: 'pnc',\n});"
+    },
+    "Calculate Indicator": {
+      "description": "Has the server calculate an indicator for a period, e.g. to report to DHIS2.",
+      "code": "// Calculate a measure for 2024.\nget('Measure/measure-bp/$evaluate-measure', {\n  periodStart: '2024-01-01',\n  periodEnd: '2024-12-31',\n});\n\n// Pick out the counts.\nfn(state => {\n  const counts = state.data.group[0].population.map(p => [p.code.coding[0].code, p.count]);\n  state.indicator = Object.fromEntries(counts);\n  return state;\n});"
+    },
+    "Get Reported Indicators": {
+      "description": "Fetches indicator values that facilities have already reported.",
+      "code": "// Reports for a measure whose period falls in 2024.\nget('MeasureReport', {\n  measure: 'http://example.org/fhir/Measure/bp-recorded',\n  period: '2024',\n  status: 'complete',\n});"
+    },
+    "Get All Recent Changes": {
+      "description": "Fetches every resource changed since the last run, whatever its type.",
+      "code": "// Search several resource types in one request.\nget('/', {\n  _type: 'Patient,Encounter,Observation',\n  _lastUpdated: `gt${$.lastSyncTime || '2024-01-01T00:00:00Z'}`,\n  _count: 100,\n});"
     }
   }
 }

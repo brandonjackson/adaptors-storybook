@@ -1,46 +1,82 @@
 {
   "CREATE": {
     "Create Patient": {
-      "description": "Creates a Patient using the patient builder.",
-      "code": "// Create a Patient from an incoming registration.\ncreate(\n  b.patient({\n    identifier: [{ system: 'urn:example:national-id', value: $.data.nationalId }],\n    name: { family: $.data.lastName, given: $.data.firstName, use: 'official' },\n    gender: $.data.gender, // 'male' | 'female' | 'other' | 'unknown'\n    birthDate: $.data.dateOfBirth, // 'YYYY-MM-DD'\n  })\n);"
+      "description": "Creates a Patient with the b.patient() builder.",
+      "code": "// Create a Patient from an incoming registration.\n// Use `state =>` here, not $: with $.data inside b.patient({...}) the builder\n// receives a function instead of your data, and saves an empty Patient.\ncreate(state =>\n  b.patient({\n    identifier: [{ system: 'urn:example:national-id', value: state.data.nationalId }],\n    name: [{ family: state.data.lastName, given: [state.data.firstName], use: 'official' }],\n    // Codes and dates must be exact, or the server refuses the resource.\n    gender: 'female', // 'male' | 'female' | 'other' | 'unknown'\n    birthDate: '1996-03-15', // 'YYYY-MM-DD'\n  })\n);"
     },
     "Create Observation": {
       "description": "Creates an Observation, e.g. a malaria rapid test result.",
-      "code": "// Create an Observation (any resource with a resourceType can be passed).\ncreate({\n  resourceType: 'Observation',\n  status: 'final',\n  code: {\n    coding: [{ system: 'http://loinc.org', code: '70569-9', display: 'Plasmodium sp Ag [Presence] in Blood by Rapid immunoassay' }],\n  },\n  subject: { reference: `Patient/${$.data.patientId}` },\n  effectiveDateTime: $.data.testedAt,\n  valueCodeableConcept: { text: $.data.result }, // e.g. 'Positive'\n});"
+      "code": "// Create an Observation (any resource with a resourceType can be passed).\ncreate({\n  resourceType: 'Observation',\n  status: 'final',\n  code: {\n    coding: [{ system: 'http://loinc.org', code: '70569-9', display: 'Plasmodium sp Ag [Presence] in Blood by Rapid immunoassay' }],\n  },\n  subject: { reference: 'Patient/pat-1' },\n  effectiveDateTime: '2024-05-02T08:35:00Z', // a time needs a zone: Z or +02:00\n  valueCodeableConcept: { text: 'Positive' },\n});"
     },
     "Create Encounter": {
       "description": "Creates an outpatient Encounter for a patient.",
-      "code": "// Create an outpatient Encounter.\ncreate({\n  resourceType: 'Encounter',\n  status: 'finished',\n  class: { system: 'http://terminology.hl7.org/CodeSystem/v3-ActCode', code: 'AMB' },\n  subject: { reference: `Patient/${$.data.patientId}` },\n  serviceProvider: { reference: `Organization/${$.data.facilityId}` },\n  period: { start: $.data.visitStart, end: $.data.visitEnd },\n});"
+      "code": "// Create an outpatient Encounter.\ncreate({\n  resourceType: 'Encounter',\n  status: 'finished',\n  class: { system: 'http://terminology.hl7.org/CodeSystem/v3-ActCode', code: 'AMB' },\n  subject: { reference: 'Patient/pat-1' },\n  serviceProvider: { reference: 'Organization/org-1' },\n  period: { start: '2024-05-02T08:30:00Z', end: '2024-05-02T08:55:00Z' },\n});"
     },
     "Update Patient": {
       "description": "Replaces (or creates) a Patient at a known id.",
-      "code": "// Update a Patient. Creates it (201) if the id doesn't exist yet.\nupdate(\n  // 1) Resource reference, Type/id.\n  `Patient/${$.data.patientId}`,\n  // 2) The full new version of the resource.\n  b.patient({\n    id: $.data.patientId,\n    name: { family: $.data.lastName, given: $.data.firstName, use: 'official' },\n    telecom: [{ system: 'phone', value: $.data.phone }],\n  })\n);"
+      "code": "// Replaces the whole Patient. Creates it (201) if the id doesn't exist yet.\nupdate(\n  // 1) Resource reference, Type/id.\n  'Patient/pat-2',\n  // 2) The full new version. Its id must match the reference.\n  // Use `state =>`, not $, around a builder: $ would send an empty Patient.\n  state =>\n    b.patient({\n      id: 'pat-2',\n      name: [{ family: 'Smith', given: ['John'], use: 'official' }],\n      telecom: [{ system: 'phone', value: state.data.phone }],\n    })\n);"
     },
     "Upload Transaction Bundle": {
       "description": "Collects resources into a transaction Bundle and posts it in one request.",
-      "code": "// Build a transaction bundle and upload it in one request.\ncreateBundle({ type: 'transaction' });\n\n// Add one or more resources to the default bundle.\naddToBundle($.data.resources);\n\n// POST the bundle to the server root.\nuploadBundle();"
+      "code": "// Build a transaction bundle and upload it in one request: all saved, or none.\ncreateBundle({ type: 'transaction' });\n\n// Each resource needs an id: it is saved with PUT resourceType/id.\n// Use `state =>`, not $, around a builder: $ would send an empty Patient.\naddToBundle(state => [\n  b.patient({\n    id: 'household-7-child',\n    name: [{ family: state.data.lastName, given: [state.data.firstName] }],\n  }),\n  {\n    resourceType: 'Encounter',\n    id: 'household-7-visit-1',\n    status: 'finished',\n    class: { system: 'http://terminology.hl7.org/CodeSystem/v3-ActCode', code: 'AMB' },\n    subject: { reference: 'Patient/household-7-child' },\n  },\n]);\n\n// POST the bundle to the server root.\nuploadBundle();"
     },
     "Delete Resource": {
-      "description": "Deletes a single FHIR resource by reference.",
-      "code": "// Delete an Observation entered in error.\ndelete(`Observation/${$.data.observationId}`);"
+      "description": "Deletes a resource entered in error.",
+      "code": "// `delete` is a JavaScript keyword, so delete('...') in a job does nothing and\n// reports no error. Import the function under another name.\nimport { delete as remove } from '@openfn/language-fhir-4';\n\n// Delete an Observation entered in error.\nremove('Observation/obs-2');"
+    },
+    "Record Vaccine Dose": {
+      "description": "Records a vaccine dose given to a child.",
+      "code": "// Record a vaccine dose. CVX 62 is the HPV vaccine.\ncreate({\n  resourceType: 'Immunization',\n  status: 'completed',\n  vaccineCode: { coding: [{ system: 'http://hl7.org/fhir/sid/cvx', code: '62' }] },\n  patient: { reference: 'Patient/pat-3' },\n  occurrenceDateTime: '2024-04-15',\n  lotNumber: $.data.lotNumber,\n  protocolApplied: [{ doseNumberPositiveInt: 2 }],\n});"
+    },
+    "Record Diagnosis": {
+      "description": "Adds a diagnosis to a patient as an active Condition.",
+      "code": "// Record a malaria diagnosis (SNOMED CT code).\ncreate({\n  resourceType: 'Condition',\n  clinicalStatus: {\n    coding: [{ system: 'http://terminology.hl7.org/CodeSystem/condition-clinical', code: 'active' }],\n  },\n  code: { coding: [{ system: 'http://snomed.info/sct', code: '61462000', display: 'Malaria' }] },\n  subject: { reference: 'Patient/pat-2' },\n  onsetDateTime: '2024-03-08',\n});"
+    },
+    "Refer Patient": {
+      "description": "Refers a patient to another facility as a ServiceRequest.",
+      "code": "// Create an urgent referral.\ncreate({\n  resourceType: 'ServiceRequest',\n  status: 'active',\n  intent: 'order',\n  priority: 'urgent',\n  code: { text: 'Referral to district hospital' },\n  subject: { reference: 'Patient/pat-2' },\n  authoredOn: '2024-05-02T09:00:00Z',\n});"
     }
   },
   "SEARCH": {
     "Read Patient": {
       "description": "Fetches a single Patient by id.",
-      "code": "// Read one Patient.\nread(`Patient/${$.data.patientId}`);"
+      "code": "// Read one Patient.\nread('Patient/pat-1');"
     },
     "Search Patients By Identifier": {
-      "description": "Finds Patients matching an identifier, e.g. a national ID.",
-      "code": "// Find a Patient by identifier before creating a duplicate.\nsearch('Patient', {\n  query: { identifier: `urn:example:national-id|${$.data.nationalId}` },\n});"
+      "description": "Finds a patient by identifier before creating a duplicate.",
+      "code": "// Find a Patient by identifier before creating a duplicate.\nsearch('Patient', {\n  query: { identifier: 'http://example.org/mrn|MRN-001' },\n}).catch((error, state) => {\n  // When nothing matches, search() fails with this error instead of returning [].\n  if (/reading 'map'/.test(error.message)) return { ...state, data: [] };\n  throw error;\n});\n\n// state.data is a plain array of resources, not a Bundle.\nfn(state => ({ ...state, patient: state.data[0] ?? null }));"
     },
     "Search Recently Updated Observations": {
       "description": "Fetches Observations for a patient changed since a cursor.",
-      "code": "// Get a patient's Observations updated since the last run.\n// Set $.cursor first: fall back to the start of today if it isn't on state yet.\ncursor($.cursor, { defaultValue: 'today' });\n\nsearch('Observation', {\n  // Mapped to _lastUpdated.\n  lastUpdated: `ge${$.cursor}`,\n  // Mapped to _count.\n  count: 100,\n  query: { subject: `Patient/${$.data.patientId}` },\n});"
+      "code": "// Get a patient's Observations updated since the last run.\n// Set $.cursor first: fall back to a start date if it isn't on state yet.\ncursor($.cursor, { defaultValue: '2024-01-01' });\n\nsearch('Observation', {\n  // Mapped to _lastUpdated.\n  lastUpdated: `ge${$.cursor}`,\n  // Mapped to _count.\n  count: 100,\n  query: { subject: 'Patient/pat-1' },\n}).catch((error, state) => {\n  // When nothing is new, search() fails with this error instead of returning [].\n  if (/reading 'map'/.test(error.message)) return { ...state, data: [] };\n  throw error;\n});"
     },
     "Search Encounters By Date": {
       "description": "Finds Encounters at a facility within a date range.",
-      "code": "// Find Encounters at a facility from a given date.\nsearch('Encounter', {\n  query: {\n    'service-provider': `Organization/${$.data.facilityId}`,\n    date: `ge${$.data.startDate}`,\n  },\n  count: 50,\n});"
+      "code": "// Find Encounters at a facility from a given date.\nsearch('Encounter', {\n  query: {\n    'service-provider': 'Organization/org-1',\n    date: 'ge2024-01-01',\n  },\n  sort: '-date',\n  count: 50,\n});"
+    },
+    "Read Whole Patient Record": {
+      "description": "Fetches a patient's visits, results, medicines and more in one request.",
+      "code": "// $everything returns a Bundle: each resource is in data.entry.\nread('Patient/pat-1/$everything');\n\nfn(state => {\n  state.observations = state.data.entry\n    .map(entry => entry.resource)\n    .filter(resource => resource.resourceType === 'Observation');\n  return state;\n});"
+    },
+    "Search Lab Reports": {
+      "description": "Gets lab reports for a patient along with the result values.",
+      "code": "// include is sent as _include: the results come back in the same array.\nsearch('DiagnosticReport', {\n  query: { patient: 'pat-1', status: 'final' },\n  include: 'DiagnosticReport:result',\n});"
+    },
+    "Search Prescriptions": {
+      "description": "Gets current prescriptions for a patient with the medicines they name.",
+      "code": "// Active prescriptions, with each Medication included.\nsearch('MedicationRequest', {\n  query: { patient: 'pat-1', status: 'active' },\n  include: 'MedicationRequest:medication',\n});"
+    },
+    "Find Facility And Its Staff": {
+      "description": "Finds a facility by its code, then the staff who work there.",
+      "code": "// Find the facility by its code in the health facility registry.\nsearch('Organization', {\n  query: { identifier: 'http://example.org/fhir/facility-id|OU_559' },\n});\n\n// Staff roles there, with each person's details included.\nsearch('PractitionerRole', {\n  query: { organization: 'Organization/org-1' },\n  include: 'PractitionerRole:practitioner',\n});"
+    },
+    "Find Locations": {
+      "description": "Finds facilities in a town.",
+      "code": "// Locations by town.\nsearch('Location', { query: { 'address-city': 'Ngelehun', status: 'active' } });"
+    },
+    "Search Follow-up Tasks": {
+      "description": "Lists the follow-ups a health worker still has to do.",
+      "code": "// Commas mean \"any of\".\nsearch('Task', {\n  query: { owner: 'Practitioner/prac-1', status: 'requested,accepted,in-progress' },\n});"
     }
   }
 }

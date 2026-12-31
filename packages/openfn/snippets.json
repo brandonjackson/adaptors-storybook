@@ -1,32 +1,86 @@
 {
   "SEARCH": {
     "List Runs For Project": {
-      "description": "Lists runs in a project, e.g. for a monitoring workflow that alerts on failed runs.",
-      "code": "// List runs for a project. Paths are relative to /api/ on your OpenFn host.\nget('runs', {\n  query: { project_id: $.configuration.projectId },\n});\n\n// Keep only failed or crashed runs for alerting.\nfn(state => {\n  const runs = state.data.runs ?? state.data.data ?? state.data;\n  state.failedRuns = runs.filter(r => ['failed', 'crashed'].includes(r.state));\n  return state;\n});"
+      "description": "Lists recent runs in a project and keeps the ones that went wrong, e.g. for a monitoring workflow that alerts on failures.",
+      "code": "// List a project's runs since the last check, newest first.\n// (Example project id; it is in the URL when you open the project.)\nget('projects/33333333-3333-4333-8333-333333333333/runs', {\n  query: {\n    inserted_after: $.lastCheck || '2025-01-01T00:00:00Z',\n    page_size: 100, // 10 by default, 100 at most\n  },\n});\n\n// Each run is { id, attributes: { state, error_type, started_at, finished_at } }.\nfn(state => {\n  const wentWrong = ['failed', 'crashed', 'killed', 'exception', 'lost'];\n  state.failedRuns = state.data.data\n    .filter(run => wentWrong.includes(run.attributes.state))\n    .map(run => ({ id: run.id, ...run.attributes }));\n  console.log(`${state.failedRuns.length} runs went wrong`);\n  return state;\n});"
+    },
+    "List Failed Runs Everywhere": {
+      "description": "Asks for runs in chosen states only, across every project the token can see.",
+      "code": "// Ask for several states at once, separated by commas.\nget('runs', {\n  query: { state: 'failed,crashed,exception', page_size: 100 },\n});\n\nfn(state => {\n  // meta counts them all, not only this page.\n  console.log(`${state.data.meta.total_entries} failed runs`);\n  return state;\n});"
+    },
+    "Get Every Page Of Runs": {
+      "description": "Reads a list longer than one page, following it to the end.",
+      "code": "// Lists come in pages of at most 100. Read the first...\nget('runs', { query: { page_size: 100 } });\n\nfn(state => {\n  state.runs = state.data.data;\n  const { total_pages } = state.data.meta;\n  // ...then list the pages still to read: [2, 3, ...]\n  state.pages = Array.from({ length: total_pages - 1 }, (_, i) => i + 2);\n  return state;\n});\n\n// Inside each(), $.data is the page number.\neach(\n  $.pages,\n  get('runs', { query: { page_size: 100, page: $.data } }).then(state => {\n    state.runs.push(...state.data.data);\n    return state;\n  })\n);"
     },
     "Get Run": {
       "description": "Fetches one run by id to check its state and timing.",
-      "code": "// Get a single run by id.\nget(`runs/${$.data.runId}`);"
+      "code": "// Get a single run by id. (Example id; usually from a list of runs.)\nget('runs/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2');\n\nfn(state => {\n  const { state: outcome, error_type } = state.data.data.attributes;\n  console.log(`Run ended as ${outcome}`, error_type ?? '');\n  return state;\n});"
+    },
+    "Find Out Why A Run Failed": {
+      "description": "Reads the errors a run logged, e.g. to include in an alert.",
+      "code": "// Read a run's error lines, newest first. (Example run id.)\nget('log_lines', {\n  query: { run_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', level: 'error' },\n});\n\nfn(state => {\n  state.reason = state.data.data.map(line => line.attributes.message).join('\\n');\n  return state;\n});"
+    },
+    "List Work Orders In Progress": {
+      "description": "Lists work orders that have not finished, e.g. to spot ones that are stuck.",
+      "code": "// A work order is one trigger event; it holds one run, or more if it was retried.\nget('work_orders', {\n  query: { state: 'pending,running', page_size: 100 },\n});\n\n// Keep those with no activity for an hour.\nfn(state => {\n  const anHourAgo = Date.now() - 60 * 60 * 1000;\n  state.stuck = state.data.data.filter(\n    order => new Date(order.attributes.last_activity) < anHourAgo\n  );\n  return state;\n});"
     },
     "List Projects": {
       "description": "Lists the OpenFn projects the API token can access.",
-      "code": "// List projects visible to this API token.\nget('projects');"
+      "code": "// List projects visible to this API token.\nget('projects', { query: { page_size: 100 } });\n\nfn(state => {\n  state.projects = state.data.data.map(p => ({ id: p.id, name: p.attributes.name }));\n  return state;\n});"
     },
     "Get Project": {
-      "description": "Fetches one project by id.",
-      "code": "// Get a project by id.\nget(`projects/${$.configuration.projectId}`);"
+      "description": "Fetches one project by id, with its members.",
+      "code": "// Get a project and who belongs to it. (Example project id.)\nget('projects/33333333-3333-4333-8333-333333333333');\n\nfn(state => {\n  state.owner = state.data.data.attributes.members.find(m => m.role === 'owner').email;\n  return state;\n});"
     },
     "List Workflows": {
       "description": "Lists workflows, e.g. to build an inventory of integrations across projects.",
-      "code": "// List workflows.\nget('workflows');"
+      "code": "// List every workflow, each with its jobs, triggers and edges. This list is not paged.\nget('workflows');\n\n// Build an inventory: which adaptors does each workflow use?\nfn(state => {\n  state.inventory = state.data.workflows.map(w => ({\n    name: w.name,\n    active: w.triggers.some(t => t.enabled),\n    adaptors: w.jobs.map(j => j.adaptor),\n  }));\n  return state;\n});"
     },
     "List Jobs": {
-      "description": "Lists jobs (steps) in a project, with paging.",
-      "code": "// List jobs in a project.\nget('jobs', {\n  query: {\n    project_id: $.configuration.projectId,\n    limit: 50,\n    offset: 0,\n  },\n});"
+      "description": "Lists the names of the jobs (steps) in a project.",
+      "code": "// List jobs in a project. This returns names only; get('workflows') has their code.\n// (Example project id.)\nget('jobs', {\n  query: { project_id: '33333333-3333-4333-8333-333333333333', page: 1, page_size: 50 },\n});"
     },
     "List Credentials": {
       "description": "Lists credentials the token can see, e.g. for a periodic access audit.",
-      "code": "// List credentials (metadata) for an access audit.\nrequest('GET', 'credentials', {\n  errors: { 403: 'This token cannot list credentials' },\n});"
+      "code": "// List your own credentials for an access audit. Their secrets are never returned.\nget('credentials', { query: { page_size: 100 } });\n\nfn(state => {\n  state.audit = state.data.credentials.map(c => ({\n    name: c.name,\n    type: c.schema,\n    usedIn: c.projects.map(p => p.name),\n  }));\n  return state;\n});"
+    },
+    "Find User By Email": {
+      "description": "Looks up a user account. Needs a service account token.",
+      "code": "// Find a user by email. Only a service account's token may do this:\n// a personal access token is answered 403.\nget('users', { query: { email: 'joseph.kamau@example.org' } });\n\nfn(state => {\n  state.user = state.data.data[0] ?? null;\n  return state;\n});"
+    },
+    "Back Up Project": {
+      "description": "Exports a whole project (workflows, code and settings) as YAML, e.g. for a nightly backup.",
+      "code": "// Export a project as YAML, the format the OpenFn CLI and GitHub sync use.\n// (Example project id. For JSON instead, use get('provision/<project id>').)\nget('provision/yaml', {\n  query: { id: '33333333-3333-4333-8333-333333333333' },\n  parseAs: 'text',\n});"
+    }
+  },
+  "CREATE": {
+    "Create Workflow": {
+      "description": "Creates a workflow with a trigger and a job.",
+      "code": "// Create a workflow in a project. (Example project id.)\n// The ids here only join the parts together; OpenFn replaces them with its own.\npost('projects/33333333-3333-4333-8333-333333333333/workflows', {\n  name: 'Send appointment reminders',\n  triggers: [\n    { id: 'every-morning', type: 'cron', cron_expression: '0 7 * * *', enabled: true },\n  ],\n  jobs: [\n    {\n      id: 'remind',\n      name: 'Send reminders',\n      adaptor: '@openfn/language-http@latest',\n      body: \"post('/messages', $.data);\",\n    },\n  ],\n  edges: [\n    { source_trigger_id: 'every-morning', target_job_id: 'remind', condition_type: 'always' },\n  ],\n});"
+    },
+    "Pause Workflow": {
+      "description": "Switches a workflow off by disabling its trigger, e.g. while a target system is down.",
+      "code": "// Read the workflow to find its trigger. (Example project and workflow ids.)\nget('projects/33333333-3333-4333-8333-333333333333/workflows/55555555-5555-4555-8555-555555555555');\n\n// Then send the triggers back, switched off. Leave out jobs and edges to keep them as they are.\nrequest('PATCH', 'projects/33333333-3333-4333-8333-333333333333/workflows/55555555-5555-4555-8555-555555555555', {\n  body: state => ({\n    triggers: state.data.workflow.triggers.map(t => ({ id: t.id, enabled: false })),\n  }),\n});"
+    },
+    "Create Credential": {
+      "description": "Creates a credential and shares it with a project. Needs a personal access token.",
+      "code": "// Create a credential you own and share it with a project. (Example project id.)\npost('credentials', {\n  name: 'Clinic SMS gateway',\n  schema: 'http', // the adaptor it is for, or 'raw' for free-form JSON\n  credential_bodies: [\n    {\n      name: 'main',\n      body: { baseUrl: 'https://sms.example.org', access_token: $.data.smsToken },\n    },\n  ],\n  project_credentials: [{ project_id: '33333333-3333-4333-8333-333333333333' }],\n});"
+    },
+    "Rotate Credential Secret": {
+      "description": "Replaces the secret in a credential, so every workflow using it picks up the new one.",
+      "code": "// Replace a credential's secret. (Example credential id.)\n// The body replaces the old one whole, so send every field, not only the new password.\nrequest('PUT', 'credentials/77777777-7777-4777-8777-777777777777', {\n  body: {\n    name: 'DHIS2 production',\n    credential_bodies: [\n      {\n        name: 'main',\n        body: {\n          hostUrl: 'https://dhis2.example.org',\n          username: 'openfn',\n          password: $.data.newPassword,\n        },\n      },\n    ],\n  },\n});"
+    },
+    "Create Collection": {
+      "description": "Creates a collection in a project, ready for the collections adaptor to fill.",
+      "code": "// Create a collection under an id you choose (a UUID). Sending it again only renames it.\n// To read and write what is in it, use the collections functions. (Example project id.)\nrequest('PUT', 'projects/33333333-3333-4333-8333-333333333333/collections/c0c0c0c0-c0c0-4c0c-8c0c-c0c0c0c0c0c0', {\n  body: { name: 'patient-ids' }, // lowercase letters, digits, and - _ . between them\n});"
+    },
+    "Deploy Project": {
+      "description": "Creates or updates a whole project from one document, e.g. to set up the same workflows for a new country.",
+      "code": "// Deploy a project. You choose every id (UUIDs), so running this again updates it.\npost('provision', {\n  id: 'b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1',\n  name: 'clinic-reminders', // lowercase letters, digits and hyphens\n  workflows: [\n    {\n      id: 'b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2',\n      name: 'Welcome new patients',\n      triggers: [\n        { id: 'b4b4b4b4-b4b4-4b4b-8b4b-b4b4b4b4b4b4', type: 'webhook', enabled: true },\n      ],\n      jobs: [\n        {\n          id: 'b3b3b3b3-b3b3-4b3b-8b3b-b3b3b3b3b3b3',\n          name: 'Say welcome',\n          adaptor: '@openfn/language-common@latest',\n          body: 'fn(state => state);',\n        },\n      ],\n      edges: [\n        {\n          id: 'b5b5b5b5-b5b5-4b5b-8b5b-b5b5b5b5b5b5',\n          source_trigger_id: 'b4b4b4b4-b4b4-4b4b-8b4b-b4b4b4b4b4b4',\n          target_job_id: 'b3b3b3b3-b3b3-4b3b-8b3b-b3b3b3b3b3b3',\n          condition_type: 'always',\n        },\n      ],\n    },\n  ],\n});"
+    },
+    "Create User": {
+      "description": "Creates a user account, e.g. from an HR system. Needs a service account token.",
+      "code": "// Create a user who can sign in straight away. Only a service account's token may do this.\npost('users', {\n  email: 'mariama.jalloh@example.org',\n  first_name: 'Mariama',\n  last_name: 'Jalloh',\n  password: `${$.data.temporaryPassword}`, // 12 to 72 characters\n  confirmed: true, // skip the confirmation email\n});"
     }
   }
 }

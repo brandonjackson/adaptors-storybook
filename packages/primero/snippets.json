@@ -2,27 +2,27 @@
   "CREATE": {
     "Create Case": {
       "description": "Registers a new child protection case, e.g. from a hotline or intake form.",
-      "code": "// Create a new case in Primero from an intake submission.\ncreateCase({\n  data: {\n    name_first: $.data.firstName,\n    name_last: $.data.lastName,\n    sex: $.data.sex, // e.g. 'female'\n    date_of_birth: $.data.dateOfBirth, // 'YYYY-MM-DD'\n    registration_date: $.data.registrationDate,\n    protection_concerns: ['unaccompanied', 'separated'],\n    status: 'open',\n  },\n});"
+      "code": "// Pass the fields directly. Inside { data: {...} } they would be wrapped twice,\n// and Primero would create an empty case without an error.\ncreateCase({\n  module_id: 'primeromodule-cp',\n  name_first: 'Isata', // e.g. $.data.firstName\n  name_last: 'Koroma', // e.g. $.data.lastName\n  sex: 'female', // an option of the instance's gender lookup\n  date_of_birth: '2014-03-09', // 'YYYY-MM-DD'\n  protection_concerns: ['unaccompanied', 'separated'],\n});\n// state.data: { id, case_id, case_id_display, status: 'open', ... }\n// Primero drops fields that are on no form, so check one came back.\nfn(state => {\n  if (!state.data.name_first) throw new Error('Primero saved the case without its name');\n  return state;\n});"
     },
     "Upsert Case": {
-      "description": "Updates a case if one matches the external id, otherwise creates it.",
-      "code": "// Create or update a case, matching on case_id to avoid duplicates.\nupsertCase({\n  // Case attribute(s) used to look up an existing record.\n  externalIds: ['case_id'],\n  data: {\n    case_id: $.data.caseId,\n    name_first: $.data.firstName,\n    name_last: $.data.lastName,\n    sex: $.data.sex,\n    age: $.data.age,\n    status: 'open',\n  },\n});"
+      "description": "Updates the case with a given ID number, or creates it if there is none.",
+      "code": "// upsertCase() in adaptor 4.2.2 saves nothing: it wraps the fields twice and Primero\n// drops them. Look the case up, then create or update it.\ngetCases({ national_id_no: 'SL-2011-0417' }); // e.g. $.data.nationalId\n\nfn(state => ({\n  ...state,\n  found: state.data[0]?.id,\n  fields: { national_id_no: 'SL-2011-0417', age: 13, risk_level: 'medium' }, // e.g. from $.data\n}));\n\nfnIf(state => state.found, http.patch(state => `cases/${state.found}`, state => state.fields));\nfnIf(state => !state.found, http.post('cases', state => ({ module_id: 'primeromodule-cp', ...state.fields })));\n// state.data: { data: { id, ... } }. An update answers with only the fields that changed."
     },
     "Update Case": {
       "description": "Updates fields on an existing case by its Primero record id.",
-      "code": "// Update an existing case, e.g. after a follow-up visit.\nupdateCase(\n  // 1) Primero record id (uuid) of the case.\n  'a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73', // e.g. $.data.recordId\n  // 2) Fields to change.\n  {\n    data: {\n      risk_level: 'high',\n      protection_concerns: ['physical_violence'],\n    },\n  }\n);"
+      "code": "// Pass the fields directly, not inside { data: {...} }: Primero would drop them all.\nupdateCase('a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73', { // the record id (uuid), not case_id_display\n  risk_level: 'low',\n  protection_concerns: ['physical_violence'],\n});\n// state.data: { id, risk_level, protection_concerns, last_updated_at, ... }: only what changed"
     },
     "Refer Cases": {
       "description": "Refers one or more cases to another Primero user, e.g. a partner agency caseworker.",
-      "code": "// Refer cases to a service provider's user in bulk.\ncreateReferrals({\n  data: {\n    // Primero record ids of the cases to refer.\n    ids: $.data.caseRecordIds,\n    // user_name of the receiving user.\n    transitioned_to: $.data.receivingUserName,\n    notes: 'Referred for psychosocial support services',\n  },\n});"
+      "code": "// Refer cases in bulk. createReferrals() in adaptor 4.2.2 fails after making the\n// referrals, so a retry would make them twice. Use http.post.\nhttp.post('cases/referrals', {\n  ids: ['a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73'], // record ids, e.g. $.data.caseRecordIds\n  transitioned_to: 'primero_cp', // the receiving user's user_name\n  notes: 'Referred for psychosocial support services',\n  // Needed when a case has no recorded consent to share; otherwise Primero answers 422.\n  // consent_overridden: true,\n});\n// state.data: { data: [{ id, status: 'in_progress', record_id, ... }] }"
     },
     "Update Referral Status": {
-      "description": "Accepts, rejects or completes a referral on a case.",
-      "code": "// Mark a referral as done once the partner agency has delivered the service.\nupdateReferral({\n  // Match the case by its Primero record id.\n  caseExternalId: 'record_id',\n  // Case record id.\n  caseId: 'a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73', // e.g. $.data.caseRecordId\n  // Referral id.\n  id: 'd5a8e1f0-2b6c-4f3d-8e7a-1c9b0f4e2d65', // e.g. $.data.referralId\n  data: {\n    status: 'done',\n    notes: 'Service delivered by partner agency',\n  },\n});"
+      "description": "Accepts a referral, then completes it once the service has been delivered.",
+      "code": "// Only an accepted referral can be completed. Asking to complete one that is still\n// in progress answers 200 and changes nothing.\nhttp.patch('cases/a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73/referrals/d5a8e1f0-2b6c-4f3d-8e7a-1c9b0f4e2d65', { status: 'accepted' });\nhttp.patch('cases/a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73/referrals/d5a8e1f0-2b6c-4f3d-8e7a-1c9b0f4e2d65', {\n  status: 'done', // or 'rejected' with a rejected_reason, instead of accepting it\n  success_status: 'successful', // 'not_successful' also needs a reason_not_successful\n  service_implemented: 'implemented', // needed when the referral came from a service\n  rejection_note: 'Three sessions held', // the note shown to the referring user\n});\nfn(state => {\n  if (state.data.data.status !== 'done') throw new Error(`Referral is ${state.data.data.status}`);\n  return state;\n});"
     },
     "Create Incident From Case": {
-      "description": "Opens an incident pre-filled with a case's details (age, sex, name), then saves it, e.g. when a caseworker reports a new protection incident for a known child.",
-      "code": "// 1) Ask Primero for an unsaved incident built from the case. Nothing is stored yet.\nhttp.get('cases/a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73/incidents/new'); // e.g. `cases/${$.data.caseRecordId}/incidents/new`\n// 2) Add the incident details and create it. http.post wraps the body in { data }.\nhttp.post('incidents', state => ({\n  ...state.data.data,\n  incident_date: '2024-06-03', // e.g. $.data.incidentDate\n  description: 'Reported by school counsellor',\n}));\n// state.data: { data: { id, incident_id, status: 'open', ... } }"
+      "description": "Opens an incident pre-filled with a case's details (age, sex), then saves it, e.g. when a caseworker reports a new protection incident for a known child.",
+      "code": "// 1) Ask Primero for an unsaved incident built from the case. Nothing is stored yet.\nhttp.get('cases/a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73/incidents/new'); // e.g. `cases/${$.data.caseRecordId}/incidents/new`\n// 2) Add the details and create it. The unsaved incident's id is null, so leave it out.\nhttp.post('incidents', state => {\n  const { id, ...incident } = state.data.data;\n  return {\n    ...incident,\n    incident_date: '2026-06-03', // e.g. $.data.incidentDate\n    description: 'Reported by school counsellor',\n  };\n});\n// state.data: { data: { id, incident_id, incident_case_id, status: 'open', ... } }"
     },
     "Link Incidents To Case": {
       "description": "Attaches incidents that were recorded separately to an existing case.",
@@ -38,25 +38,69 @@
     },
     "Flag Case For Follow Up": {
       "description": "Raises a flag on a case so caseworkers see it needs attention.",
-      "code": "// Flag a case with a message and the date it is due.\nhttp.post('cases/a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73/flags', { // e.g. `cases/${$.data.caseRecordId}/flags`\n  date: '2024-06-01',\n  message: 'Check school attendance',\n});"
+      "code": "// Flag a case with a message and the date it is due.\nhttp.post('cases/a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73/flags', { // e.g. `cases/${$.data.caseRecordId}/flags`\n  date: '2026-06-01',\n  message: 'Check school attendance',\n});"
+    },
+    "Close Case": {
+      "description": "Closes a case with the date and reason.",
+      "code": "// Close a case. To reopen it, send status 'open' and case_status_reopened true.\nhttp.patch('cases/a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73', { // e.g. `cases/${$.data.caseRecordId}`\n  status: 'closed',\n  date_closure: '2026-06-15',\n  closure_reason: 'Reunified with family',\n});"
+    },
+    "Transfer Case": {
+      "description": "Hands a case over to a user in another agency, who must accept it.",
+      "code": "// Ask another user to take the case over. They become the owner once they accept.\nhttp.post('cases/a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73/transfers', { // e.g. `cases/${$.data.caseRecordId}/transfers`\n  transitioned_to: 'social_worker2',\n  notes: 'The family has moved district',\n});"
+    },
+    "Request Case Plan Approval": {
+      "description": "Sends a case plan to the manager for approval.",
+      "code": "// Ask for approval. The other kinds are assessment, closure, action_plan and gbv_closure.\n// A manager answers with the same call and approval_status 'approved' or 'rejected'.\nhttp.patch('cases/a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73/approvals/case_plan', { // e.g. `cases/${$.data.caseRecordId}/approvals/case_plan`\n  approval_status: 'requested',\n  notes: 'Ready for review',\n});\n// state.data.data.record.approval_status_case_plan: 'pending'"
+    },
+    "Submit Public Intake Form": {
+      "description": "Sends a self-referral to one of the instance's public registration forms.",
+      "code": "// The id of the form is in the instance settings, under registration_streams.\nhttp.get('primero');\nhttp.post(\n  state => `intakes/${state.data.data.registration_streams[0].id}`,\n  { name: 'Adama Conteh', age: 11, sex: 'male', protection_concerns: ['separated'] } // e.g. from $.data\n);\n// The case is created with status 'identified', for a caseworker to take on."
+    },
+    "Create Tracing Request": {
+      "description": "Records a relative looking for missing children.",
+      "code": "// One tracing request per inquirer, with a row for each child they are looking for.\nhttp.post('tracing_requests', {\n  relation_name: 'Sia Kamara', // who is asking, e.g. $.data.inquirerName\n  relation: 'aunt',\n  inquiry_date: '2026-05-04',\n  tracing_request_subform_section: [{ name: 'Samuel Kamara', age: 7, sex: 'male', relation: 'nephew' }],\n});"
+    },
+    "Create Registry Record": {
+      "description": "Adds a person or household to the registry, e.g. from a social registry.",
+      "code": "http.post('registry_records', {\n  registry_type: 'farmer', // an option of the instance's registry type lookup\n  registry_no: 'REG-00018', // e.g. $.data.registryNumber\n  name: 'Musa Sesay',\n  location_current: 'SL0102', // a location code\n});"
+    },
+    "Create Family": {
+      "description": "Creates a family record, then a case for one of its members.",
+      "code": "// 1) The family, with its members as rows.\nhttp.post('families', {\n  family_number: 'FAM-0043', // e.g. $.data.householdId\n  family_name: 'Sesay',\n  family_size: 5,\n  family_members: [{ relation_name: 'Aminata Sesay', relation_age: 8, relation_sex: 'female' }],\n});\n// 2) Read back the id Primero gave the member, and open a case for them.\nhttp.get(state => `families/${state.data.data.id}`);\nhttp.post(\n  state => `families/${state.data.data.id}/case`,\n  state => ({ family_member_id: state.data.data.family_members[0].unique_id })\n);\n// state.data.data.record: { id, case_id_display, family_member_id }"
+    },
+    "Register OpenFn Webhook": {
+      "description": "Makes Primero send new cases to an OpenFn webhook trigger.",
+      "code": "// One event per webhook: given a list, Primero refuses to create it.\nhttp.post('webhooks', {\n  url: 'https://app.openfn.org/i/11111111-1111-4111-8111-111111111111', // your trigger's URL\n  events: 'case.create', // or 'case.update', or 'case.post' for the \"Sync record\" button\n  role_unique_id: 'role-superuser', // the payload holds only the fields this role can see\n});"
+    },
+    "Export Cases To CSV": {
+      "description": "Starts a CSV export of cases, to be collected by a later run.",
+      "code": "// Primero builds the file in the background. Fetch it with \"Download Case Export\".\nhttp.post('exports', {\n  record_type: 'case',\n  export_format: 'csv',\n  file_name: 'open-cases',\n  filters: { status: ['open'] },\n  // password: '...', // needed on instances that encrypt exports\n});\nfn(state => ({ ...state, exportId: state.data.data.id }));"
+    },
+    "Create User": {
+      "description": "Adds a caseworker account in the right role and group.",
+      "code": "// Look up the role and group by unique_id first, so a typo fails here.\nhttp.get('roles');\nfn(state => {\n  const role = state.data.data.find(r => r.unique_id === 'role-cp-case-worker');\n  if (!role) throw new Error('No such role');\n  return { ...state, role: role.unique_id };\n});\nhttp.get('user_groups');\nhttp.post('users', state => ({\n  user_name: 'caseworker3', // e.g. $.data.userName\n  full_name: 'Mary Kargbo',\n  email: 'mary.kargbo@example.org',\n  agency_id: 1, // the agency's numeric id, from \"Get Agencies\"\n  role_unique_id: state.role,\n  user_group_unique_ids: [state.data.data[0].unique_id],\n  send_mail: true,\n}));\n// Without single sign-on Primero emails the new user a link to set a password."
     }
   },
   "SEARCH": {
-    "Get Remote Cases": {
-      "description": "Fetches cases marked for remote access that match query criteria.",
-      "code": "// Get cases flagged for remote access, filtered by sex and age range.\ngetCases({\n  remote: true,\n  sex: 'female',\n  age: '10..17',\n  per: 100,\n  page: 1,\n});"
+    "Get Cases": {
+      "description": "Fetches cases that match criteria: lists, ranges and dates.",
+      "code": "// Filter on any field. Separate alternatives with commas; give a range as from..to.\ngetCases({\n  status: 'open',\n  sex: 'female',\n  age: '10..17',\n  risk_level: 'high,medium',\n  per: 100,\n  page: 1,\n});\n// state.data: [{ id, case_id_display, name, age, ... }]. state.metadata: { total, per, page }"
+    },
+    "Get Cases Updated Recently": {
+      "description": "Fetches every case changed since the last run, page by page.",
+      "code": "// get() follows the pages. A misspelt filter is ignored, not refused, so check a few rows.\nget('cases', state => ({\n  last_updated_at: `${state.lastRun ?? '2024-01-01'}..2099-12-31`,\n  per: 100,\n}));\nfn(state => ({ ...state, lastRun: new Date().toISOString().slice(0, 10) }));"
     },
     "Get Case By Case Id": {
-      "description": "Fetches a specific case using its case_id.",
-      "code": "// Look up one case by its case_id.\ngetCases({\n  case_id: $.data.caseId,\n});"
+      "description": "Fetches one case by its case_id.",
+      "code": "// case_id is the long id (a uuid). For the short one on screen use case_id_display.\ngetCases({ case_id: 'a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73' }); // e.g. $.data.caseId"
     },
     "Get Cases With Referrals": {
-      "description": "Fetches remote cases and includes each case's referrals.",
-      "code": "// Get remote cases along with their referrals (one extra request per case).\ngetCases(\n  // 1) Query parameters.\n  { remote: true },\n  // 2) Options.\n  { withReferrals: true }\n);"
+      "description": "Fetches cases and includes each case's referrals.",
+      "code": "// One extra request per case, so keep the filter narrow.\ngetCases(\n  { risk_level: 'high', per: 50 },\n  { withReferrals: true }\n);\n// state.data: [{ id, name, ..., referrals: [{ id, status, transitioned_to }] }]"
     },
     "Get Case Referrals": {
       "description": "Lists the referrals made on a single case.",
-      "code": "// Get the referrals made on a case, matched by its Primero record id.\ngetReferrals({\n  externalId: 'record_id',\n  id: $.data.caseRecordId,\n});"
+      "code": "getReferrals({\n  externalId: 'record_id',\n  id: 'a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73', // e.g. $.data.caseRecordId\n});"
     },
     "Get Lookups": {
       "description": "Fetches lookup option lists (e.g. protection concerns) for mapping values.",
@@ -64,11 +108,11 @@
     },
     "Get Locations": {
       "description": "Fetches the configured location hierarchy.",
-      "code": "// Fetch locations, e.g. to map Primero location codes to another system.\ngetLocations({\n  page: 1,\n  per: 500,\n});"
+      "code": "// Fetch locations with their codes and place in the hierarchy.\ngetLocations({\n  hierarchy: true,\n  page: 1,\n  per: 500,\n});\n// state.data: [{ code, type, name: { en }, admin_level, placename: { en }, hierarchy: [codes] }]"
     },
     "Get Forms": {
-      "description": "Fetches form sections, optionally for one module.",
-      "code": "// Get the form sections configured for a module.\ngetForms({\n  module_id: $.data.moduleId,\n});"
+      "description": "Fetches the forms of one record type, to find out which fields it has.",
+      "code": "// A case accepts only the fields on these forms. List their names and types.\ngetForms({ record_type: 'case', module_id: 'primeromodule-cp', exclude_subforms: true });\nfn(state => ({\n  ...state,\n  fields: state.data.flatMap(form => form.fields.map(f => ({ form: form.unique_id, name: f.name, type: f.type, options: f.option_strings_source }))),\n}));"
     },
     "Get Incidents": {
       "description": "Fetches every incident the user can see, following Primero's pages.",
@@ -90,9 +134,57 @@
       "description": "Fetches the users on the instance, e.g. to find the user_name to refer a case to.",
       "code": "// Fetch every user, 50 per page.\nget('users', { per: 50 });"
     },
+    "Get Users Who Can Receive A Referral": {
+      "description": "Lists who a case can be referred to, by service.",
+      "code": "// transitioned_to takes the user_name.\nhttp.get('users/refer-to', {\n  query: { record_type: 'case', record_module_id: 'primeromodule-cp', service: 'psychosocial_service' },\n});"
+    },
     "Get Instance Settings": {
-      "description": "Fetches the instance's bootstrap settings: UI flags and the agencies list.",
+      "description": "Fetches the public settings: languages, agencies with logos and registration forms.",
       "code": "// Fetch the instance bootstrap.\nhttp.get('primero');"
+    },
+    "Get System Settings": {
+      "description": "Fetches the instance settings, e.g. to check its version and the identifiers cases can be searched by.",
+      "code": "http.get('system_settings');\n// state.data.data: { primero_version, exact_search_fields: { cases: [...] }, ... }"
+    },
+    "Get Case History": {
+      "description": "Lists who changed what on a case, e.g. for an audit.",
+      "code": "// Keep the changes to one field. Leave filters out for all of them.\nhttp.get('cases/a4d1f9c2-3b7e-4e18-9c2a-8f6b1d0e5a73/record_history', {\n  query: { 'filters[field_names][0]': 'name_first', per: 100 },\n});\n// state.data.data: [{ datetime, user_name, action, record_changes: [{ age: { from, to } }] }]"
+    },
+    "Get Alert Counts": {
+      "description": "Counts the records with unread alerts.",
+      "code": "http.get('alerts');\n// state.data.data: { case, incident, tracing_request }"
+    },
+    "Get Overdue Tasks": {
+      "description": "Lists the overdue assessments, case plans and services of the signed-in user.",
+      "code": "// Only the user in the credential: Primero has no call for another user's tasks.\nhttp.get('tasks', { query: { per: 100 } });\nfn(state => ({ ...state, overdue: state.data.data.filter(task => task.overdue) }));"
+    },
+    "Get Caseload Summary": {
+      "description": "Fetches the case counts behind the dashboard: open, updated, by risk.",
+      "code": "http.get('dashboards');\n// state.data.data: [{ name: 'dashboard.case_overview', indicators: { open: { count } } }, ...]"
+    },
+    "Get Recent Transfers": {
+      "description": "Lists the transfers in a period, across all cases.",
+      "code": "// Without dates Primero returns the last 7 days.\nhttp.get('activity_log', {\n  query: { 'types[]': 'transfer', 'datetime[from]': '2024-01-01', 'datetime[to]': '2026-12-31' },\n});"
+    },
+    "Get Registry Records": {
+      "description": "Fetches every registry record.",
+      "code": "// get() follows the pages until it has every record.\nget('registry_records', { per: 100 });"
+    },
+    "Get Possible Matches For A Missing Child": {
+      "description": "Finds the cases that may be a child a relative is looking for.",
+      "code": "// 1) The children on a tracing request.\nhttp.get('tracing_requests/6d2e8f4b-1a97-4c53-8b60-e5f9d7c30a12/traces'); // e.g. `tracing_requests/${$.data.id}/traces`\n// 2) Cases that resemble the first of them, best first.\nhttp.get(state => `traces/${state.data.data[0].id}/potential_matches`);\nfn(state => ({ ...state, likely: state.data.data.potential_matches.filter(m => m.likelihood === 'likely') }));"
+    },
+    "Get Report Figures": {
+      "description": "Fetches a report with its figures, to send on to another system.",
+      "code": "// Find the report by name, then ask for it alone: only that computes the figures.\nhttp.get('reports');\nhttp.get(state => `reports/${state.data.data.find(r => r.name.en === 'Cases by sex and risk level').id}`);\n// state.data.data.report_data: { female: { _total: 2, high: { _total: 2 } }, ... }"
+    },
+    "Download Case Export": {
+      "description": "Downloads the newest finished CSV export.",
+      "code": "// Run this after \"Export Cases To CSV\", e.g. on a schedule.\nhttp.get('exports', { query: { status: 'job.status.complete', record_type: 'case' } });\nfnIf(\n  state => state.data.data.length,\n  http.get(state => `exports/${state.data.data[0].id}/export_file`, { parseAs: 'text' })\n);"
+    },
+    "Get Login Audit Log": {
+      "description": "Lists sign-ins in a period, e.g. for a security review.",
+      "code": "http.get('audit_logs', {\n  query: { 'audit_log_actions[0]': 'login', from: '2024-01-01', to: '2026-12-31', per: 100 },\n});"
     }
   }
 }

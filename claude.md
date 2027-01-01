@@ -27,7 +27,7 @@ repo owns the third:
 
 **The goal here is every spec resource covered by at least one snippet that
 runs clean.** A "resource" is a `##` group in the adaptor's `endpoints.md` in
-openfn-api-specs. Today: 473 of 2,637 resources (17.9%) across 69 measured
+openfn-api-specs. Today: 490 of 2,637 resources (18.6%) across 69 measured
 adaptors. Steer by it:
 
 - **Pick work** from the Overview page's coverage table (sort by snippets):
@@ -49,7 +49,8 @@ adaptors. Steer by it:
 - **"Ran clean" is not "right".** A snippet can pass while sending an empty
   record (`$.data.x` inside a builder such as fhir-4's `b.patient({...})`),
   sending nothing (`delete('...')` is a JavaScript keyword), being refused by an
-  adaptor that doesn't raise on a 4xx (rapidpro), or finding no results. Read what it got back: `--work=<dir>` keeps each run's `out.json`.
+  adaptor that doesn't raise on a 4xx (rapidpro), having its fields dropped by a
+  vendor that ignores unknown ones (primero), or finding no results. Read what it got back: `--work=<dir>` keeps each run's `out.json`.
 - **Every snippet change re-measures.** After editing `snippets.json`, run
   `npm run snippets:check -- --adaptor=<a>` (see below) and commit the
   regenerated `snippet-coverage.json` with the change. The PR description gives

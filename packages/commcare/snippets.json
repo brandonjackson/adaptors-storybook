@@ -2,23 +2,23 @@
   "CREATE": {
     "Upsert Case By External ID": {
       "description": "Creates or updates a case via the Case API v2, keyed on an external id from another system.",
-      "code": "// Create or update a case by external id (Case API v2).\n// http.* paths without a leading slash are relative to /a/<domain>/api/.\nhttp.request(\n  // 1) HTTP method.\n  'PUT',\n  // 2) Path, with the external id from the incoming record.\n  'case/v2/ext/PAT-0001/', // e.g. `case/v2/ext/${$.data.externalId}/`\n  // 3) Body: a CaseV2Update. Required when the case is new: case_type, case_name, owner_id.\n  {\n    case_type: 'patient',\n    case_name: $.data.fullName,\n    owner_id: $.data.ownerId,\n    properties: {\n      date_of_birth: $.data.dob,\n      phone_number: $.data.phone,\n      village: $.data.village,\n    },\n  }\n);\n// state.data: { xform_id, case: { case_id, external_id, properties, ... } }"
+      "code": "// Create or update a case by external id (Case API v2).\n// http.* paths without a leading slash are relative to /a/<domain>/api/.\nhttp.request(\n  // 1) HTTP method.\n  'PUT',\n  // 2) Path, with the external id from the incoming record.\n  'case/v2/ext/PAT-0001/', // e.g. `case/v2/ext/${$.data.externalId}/`\n  // 3) Body: a CaseV2Update. Required when the case is new: case_type, case_name, owner_id.\n  {\n    case_type: 'patient',\n    case_name: $.data.fullName,\n    owner_id: $.data.ownerId,\n    properties: {\n      date_of_birth: $.data.dob,\n      phone_number: $.data.phone,\n      village: $.data.village,\n    },\n  }\n);\n// Property values must be strings; anything else is refused.\n// state.data: { form_id, case: { case_id, external_id, properties, ... } }"
     },
     "Bulk Create Or Update Cases": {
       "description": "Upserts a batch of cases in one call via the Case API v2, matching each on its external id.",
-      "code": "// Create or update up to 100 cases at once (Case API v2 bulk upsert on external_id).\n// Existing cases are updated, new external ids are created, all in one form.\n// The body is a JSON array: serialize it yourself, because language-common sends\n// array bodies unencoded (the adaptor already sets content-type: application/json).\nhttp.request('PUT', 'case/v2/', JSON.stringify([\n  {\n    external_id: 'PAT-0001',\n    case_type: 'patient',\n    case_name: 'Jane Doe',\n    owner_id: 'owner-clinic-001',\n    properties: { district: 'Bo', enrollment_date: '2026-11-02' },\n  },\n  {\n    external_id: 'PAT-0400',\n    case_type: 'patient',\n    case_name: 'Abu Turay',\n    owner_id: 'owner-clinic-002',\n    properties: { district: 'Kenema', enrollment_date: '2026-11-20' },\n  },\n]));\n// From incoming records, pass a function instead, e.g.\n// state => JSON.stringify(state.data.patients.map(p => ({ external_id: p.nationalId, case_type: 'patient', ... })))\n// state.data: { xform_id, cases: [...] }"
+      "code": "// Create or update up to 100 cases at once (Case API v2).\n// create is required on every entry: true creates, false updates, and null\n// upserts on external_id. All of it happens, or none of it.\n// The body is a JSON array: serialize it yourself, because language-common sends\n// array bodies unencoded (the adaptor already sets content-type: application/json).\nhttp.request('PUT', 'case/v2/', JSON.stringify([\n  {\n    create: null,\n    external_id: 'PAT-0001',\n    case_type: 'patient',\n    case_name: 'Jane Doe',\n    owner_id: 'owner-clinic-001',\n    properties: { district: 'Bo', enrollment_date: '2026-11-02' },\n  },\n  {\n    create: null,\n    external_id: 'PAT-0400',\n    case_type: 'patient',\n    case_name: 'Abu Turay',\n    owner_id: 'owner-clinic-002',\n    properties: { district: 'Kenema', enrollment_date: '2026-11-20' },\n  },\n]));\n// From incoming records, pass a function instead, e.g.\n// state => JSON.stringify(state.data.patients.map(p => ({ create: null, external_id: p.nationalId, case_type: 'patient', ... })))\n// state.data: { form_id, cases: [...] }"
     },
     "Import Cases From Spreadsheet Rows": {
       "description": "Uses CommCare's Excel case importer to create or update cases from an array of rows.",
       "code": "// Bulk import case data. Rows are converted to XLS and sent to the case importer.\nbulk(\n  // 1) Upload type.\n  'case-data',\n  // 2) One object per row; keys become column headers.\n  state =>\n    state.data.households.map(h => ({\n      external_id: h.householdId,\n      name: h.headOfHousehold,\n      phone: h.phone,\n      village: h.village,\n    })),\n  // 3) Importer options.\n  {\n    case_type: 'household',\n    search_field: 'external_id',\n    create_new_cases: 'on',\n  }\n);"
     },
     "Submit Form": {
-      "description": "Submits an XForm on behalf of a user, e.g. to register a beneficiary captured in another system.",
-      "code": "// Submit a form (as XML) to the app set in configuration.appId.\nsubmit({\n  '@': {\n    xmlns: 'http://openrosa.org/formdesigner/5B2A6C1F-3D4E-4F9A-8B7C-2E1D0A9F6B3C',\n  },\n  beneficiary_name: $.data.name,\n  phone_number: $.data.phone,\n  registration_date: $.data.registeredOn,\n});"
+      "description": "Submits an XForm that registers a beneficiary captured in another system, and creates their case.",
+      "code": "// Submit a form (as XML) to the app set in configuration.appId.\n// Without a case block, CommCare stores the form and no case changes.\nsubmit({\n  '@': {\n    xmlns: 'http://openrosa.org/formdesigner/5B2A6C1F-3D4E-4F9A-8B7C-2E1D0A9F6B3C',\n  },\n  beneficiary_name: $.data.name,\n  registration_date: $.data.registeredOn,\n  case: {\n    '@': {\n      case_id: $.data.caseId, // a new UUID, or the id of a case to change\n      user_id: $.data.userId,\n      date_modified: '2026-12-01T10:00:00Z',\n      xmlns: 'http://commcarehq.org/case/transaction/v2',\n    },\n    create: {\n      case_type: 'beneficiary',\n      case_name: $.data.name,\n      owner_id: $.data.ownerId,\n    },\n    update: { phone_number: $.data.phone },\n  },\n});"
     },
     "Create Mobile Worker": {
       "description": "Creates a mobile worker account, e.g. when an HR system onboards a community health worker.",
-      "code": "// Create a mobile worker. post() paths are relative to /a/<domain>/api/v0.5/.\npost('user/', {\n  username: $.data.username,\n  // Generate or pass a temporary password; never hardcode real credentials.\n  password: $.data.tempPassword,\n  first_name: $.data.firstName,\n  last_name: $.data.lastName,\n  default_phone_number: $.data.phone,\n  language: 'en',\n  locations: [$.data.locationId],\n});"
+      "code": "// Create a mobile worker. Only the new user's id comes back.\nhttp.post('user/v1/', {\n  username: 'chw-0042', // e.g. $.data.username\n  // Generate or pass a temporary password; never hardcode real credentials.\n  password: $.data.tempPassword,\n  first_name: $.data.firstName,\n  last_name: $.data.lastName,\n  phone_numbers: [$.data.phone],\n  language: 'en',\n  // These two go together: leave one out and CommCare ignores both, silently.\n  primary_location: 'loc-001',\n  locations: ['loc-001'],\n});\n// A wrong role, location or field name is ignored on create, so read it back.\n// http.request, not http.get: http.get (4.4.0) would keep only the first list in the answer.\nhttp.request('GET', state => `user/v1/${state.data.id}/`);"
     },
     "Update Lookup Table": {
       "description": "Replaces or appends rows in a lookup table (fixture), e.g. a facility list.",
@@ -34,41 +34,73 @@
     },
     "Archive Forms In Bulk": {
       "description": "Archives a list of form submissions, e.g. test or duplicate data, and returns a job to poll for the outcome.",
-      "code": "// Archive forms in bulk (Bulk Form Action API). action is archive, unarchive or\n// delete; a form must be archived before it can be deleted. Up to 5000 ids.\n// API key auth only (configuration.apiKey), and the project needs Data Cleanup.\nhttp.post('form/v1/bulk-action/', {\n  action: 'archive',\n  form_ids: ['form-0003'], // e.g. $.data.formIds\n});\n// Poll the job until it is complete; skipped ids are grouped by reason.\nhttp.get(state => `form/v1/bulk-action/${state.data.id}/`);"
+      "code": "// Archive forms in bulk (Bulk Form Action API). action is archive, unarchive or\n// delete; a form must be archived before it can be deleted. Up to 5000 ids.\n// API key auth only (configuration.apiKey), and the project needs Data Cleanup.\nhttp.post('form/v1/bulk-action/', {\n  action: 'archive',\n  form_ids: ['form-0003'], // e.g. $.data.formIds\n});\n// Poll the job until it is complete; skipped ids are grouped by reason.\n// http.request, not http.get: http.get (4.4.0) would keep only the first list in the answer.\nhttp.request('GET', state => `form/v1/bulk-action/${state.data.id}/`);"
+    },
+    "Close Case": {
+      "description": "Closes a case, e.g. when a patient is discharged or moves away.",
+      "code": "// Close a case and record why. The case stays readable; only its status changes.\nhttp.request('PUT', 'case/v2/case-0004', {\n  close: true,\n  properties: { exit_reason: 'moved_away' },\n}); // e.g. `case/v2/${$.data.caseId}`"
+    },
+    "Create Linked Cases": {
+      "description": "Creates a parent case and its child in one call, e.g. a mother and her newborn.",
+      "code": "// temporary_id links cases made in the same request; it is not stored.\n// The body is an array, so serialize it yourself.\nhttp.post('case/v2/', JSON.stringify([\n  {\n    create: true,\n    temporary_id: 'mother',\n    case_type: 'patient',\n    case_name: 'Isata Koroma',\n    owner_id: 'owner-clinic-001',\n    properties: { edd: '2026-12-09' },\n  },\n  {\n    create: true,\n    case_type: 'child',\n    case_name: 'Baby Koroma',\n    owner_id: 'owner-clinic-001',\n    properties: { dob: '2026-12-11' },\n    indices: {\n      parent: { temporary_id: 'mother', case_type: 'patient', relationship: 'child' },\n    },\n  },\n]));\n// state.data.cases: both cases, in the order sent."
+    },
+    "Deactivate Mobile Worker": {
+      "description": "Blocks a mobile worker who left from signing in, keeping their data.",
+      "code": "// Deactivate a mobile worker. Use /activate/ to let them back in.\nhttp.post('user/v1/user-clinic-02/deactivate/'); // e.g. `user/v1/${$.data.userId}/deactivate/`"
+    },
+    "Invite Web User": {
+      "description": "Invites someone to the project space with a role, e.g. a new programme manager.",
+      "code": "// The API cannot create a web user: it sends an invitation they accept.\nhttp.post('invitation/v1/', {\n  email: 'analyst@example.com', // e.g. $.data.email\n  role: 'Read Only', // the name of a role in the project\n  // To assign locations, send both of these:\n  // primary_location_id: 'loc-002', assigned_location_ids: ['loc-002'],\n});"
+    },
+    "Change Web User Role": {
+      "description": "Changes the role and locations of a web user, e.g. after they move to another district.",
+      "code": "// Only what is sent changes.\nhttp.request('PATCH', 'web-user/v1/web-manager-02/', {\n  role: 'App Editor',\n  primary_location_id: 'loc-002',\n  assigned_location_ids: ['loc-002', 'loc-003'],\n});"
+    },
+    "Create Group": {
+      "description": "Creates a group of mobile workers that share cases.",
+      "code": "// Create a group. Only its id comes back. Names must be unique.\nhttp.post('group/v1/', {\n  name: 'Vaccination team',\n  case_sharing: true,\n  reporting: true,\n  users: ['user-fieldworker-01'],\n});"
+    },
+    "Add Lookup Table Row": {
+      "description": "Adds one row to a lookup table, e.g. a newly opened facility.",
+      "code": "// Row API v2 returns the new row (v1 returns nothing).\n// data_type_id is the id of the table: see \"Get Lookup Tables\". Every value is a string.\nhttp.post('lookup_table_item/v2/', {\n  data_type_id: 'bcf49791f7f04f09bd46262097e107f2',\n  fields: {\n    code: { field_list: [{ field_value: $.data.code }] },\n    name: { field_list: [{ field_value: $.data.name }] },\n  },\n});"
+    },
+    "Send Report To A Custom API": {
+      "description": "Posts report rows to a custom inbound API in the same project, which turns them into cases.",
+      "code": "// fetchReportData downloads one page of a report and posts it to another path on the\n// same CommCare server. Posting anywhere else is refused: use http.get and another adaptor.\n// 'village-totals' is an inbound API someone configured in this project.\nfetchReportData(\n  'report-abc',\n  { limit: 50 },\n  '/a/test-project/api/case/custom/village-totals/'\n);"
     }
   },
   "SEARCH": {
     "Get Cases Modified Since": {
-      "description": "Fetches cases of one type changed since a date; get() pages through all results.",
-      "code": "// List cases. get() paths are relative to /a/<domain>/api/v0.5/ and auto-paginate.\nget('case/', {\n  type: 'patient',\n  server_date_modified_start: $.data.since, // e.g. '2026-10-01'\n  closed: false,\n});"
+      "description": "Fetches open cases of one type changed since a date with the legacy Case API v1. Use the v2 snippet for new work.",
+      "code": "// get() paths are relative to /a/<domain>/api/v0.5/ and auto-paginate.\n// case_name, type and external_id match single words, ignoring case.\nget('case/', {\n  type: 'patient',\n  server_date_modified_start: '2026-10-01', // e.g. $.data.since\n  closed: false,\n});\n// state.data[].properties holds the name, type, owner and external id."
     },
     "Get Form Submissions": {
       "description": "Fetches submissions of one form received since a date, e.g. to load into a data warehouse or DHIS2.",
-      "code": "// List form submissions for one form, received since a date.\nget('form/', {\n  xmlns: 'http://openrosa.org/formdesigner/5B2A6C1F-3D4E-4F9A-8B7C-2E1D0A9F6B3C',\n  received_on_start: '2026-10-01',\n  order_by: 'received_on',\n});"
+      "code": "// List form submissions for one form, received since a date.\nhttp.get('form/v1/', {\n  xmlns: 'http://openrosa.org/formdesigner/PATIENT-REG-FORM',\n  received_on_start: '2026-10-01',\n  order_by: 'received_on',\n  limit: 100,\n  paginate: true,\n});\n// state.data[].form holds the answers, by question id."
     },
     "Get Case By ID": {
       "description": "Fetches one case by its CommCare case id.",
-      "code": "// Get a single case.\nget('case/case-0001/'); // e.g. `case/${$.data.caseId}/`"
+      "code": "// Get a single case (Case API v2). Pass a list of ids to get several.\ngetResource('case', 'case-0001'); // e.g. getResource('case', $.data.caseId)"
     },
     "Get Case By External ID": {
       "description": "Looks up a case using the id it has in another system.",
-      "code": "// Get a case by external id (Case API v2).\nhttp.get('case/v2/ext/PAT-0001/'); // e.g. `case/v2/ext/${$.data.externalId}/`"
+      "code": "// Get a case by external id (Case API v2).\n// http.request, not http.get: http.get (4.4.0) would keep only the first list in the answer.\nhttp.request('GET', 'case/v2/ext/PAT-0001/'); // e.g. `case/v2/ext/${$.data.externalId}/`"
     },
     "Get Mobile Workers": {
-      "description": "Lists all mobile workers in the project space.",
-      "code": "// List mobile workers.\nget('user/');"
+      "description": "Lists the active mobile workers in the project space.",
+      "code": "// List every mobile worker. Users only have API version v1, so name it.\nlist('user', { apiVersion: 'v1' });\n// Add archived: true for deactivated ones, or group: '<group id>' for one group."
     },
     "Get Lookup Table Rows": {
-      "description": "Fetches the rows of a lookup table, e.g. to map facility codes.",
-      "code": "// List rows of one lookup table.\nget('fixture/', { fixture_type: 'facilities' });"
+      "description": "Fetches the rows of a lookup table as plain values, e.g. to map facility codes.",
+      "code": "// List rows of one lookup table.\nhttp.get('fixture/v1/', { fixture_type: 'facilities', limit: 1000, paginate: true });\n// state.data[].fields: { code: 'NGL', name: 'Ngelehun CHC' }"
     },
     "Get Report Data": {
       "description": "Downloads the rows of a configurable (UCR) report.",
-      "code": "// Download configurable report data by report id.\nget(`configurablereportdata/${$.data.reportId}/`, { limit: 100 });"
+      "code": "// Download report data, one page at a time. 50 rows is the most a page can hold:\n// a larger limit is refused.\n// http.request, not http.get: http.get (4.4.0) would keep only the first list in the answer.\nhttp.request('GET', 'configurablereportdata/v1/report-abc/', undefined, {\n  village: 'Ngelehun', // the report's own filters, by slug\n  limit: 50,\n  offset: 0,\n});\n// state.data: { columns, data, total_records, next_page }. data holds the rows."
     },
     "Get Cases Modified Since (Case API v2)": {
       "description": "Fetches every open case of one type changed since a date with the cursor-paged Case API v2.",
-      "code": "// List cases (Case API v2). paginate: true follows the `next` cursor to the end.\nhttp.get('case/v2/', {\n  case_type: 'patient',\n  closed: false,\n  'last_modified.gte': $.data.since, // e.g. '2026-10-01'\n  limit: 1000,\n  paginate: true,\n});\n// state.data: every matching case, in the v2 format."
+      "code": "// List cases (Case API v2). paginate: true follows the `next` cursor to the end.\nhttp.get('case/v2/', {\n  case_type: 'patient',\n  closed: false,\n  'server_last_modified.gte': '2026-10-01', // e.g. $.data.since\n  limit: 1000,\n  paginate: true,\n});\n// state.data: every matching case, in the v2 format."
     },
     "Get Facilities": {
       "description": "Lists the facilities in the location hierarchy, e.g. to map CommCare locations to DHIS2 org units.",
@@ -76,11 +108,59 @@
     },
     "Get Groups": {
       "description": "Lists groups of mobile workers and their members, e.g. to route cases to a team.",
-      "code": "// List groups. get() paths are relative to /a/<domain>/api/v0.5/.\nget('group/');"
+      "code": "// List groups.\nlist('group', { apiVersion: 'v1' });"
     },
     "Get Applications": {
       "description": "Fetches the project's apps with their modules, forms and case types, e.g. to find a form's xmlns.",
-      "code": "// List applications and their structure.\nget('application/');"
+      "code": "// List applications and their structure. This list is never paged.\nhttp.get('application/v1/');"
+    },
+    "Find Cases By Property": {
+      "description": "Finds cases by the value of a case property, returning only the fields you need.",
+      "code": "// An unknown filter is refused, so a typo cannot return every case.\nhttp.get('case/v2/', {\n  case_type: 'patient',\n  'properties.village': 'Ngelehun', // e.g. $.data.village\n  fields: 'case_id,case_name,external_id',\n  'fields.properties': 'age,village',\n  paginate: true,\n});"
+    },
+    "Get Child Cases": {
+      "description": "Fetches the cases that point at a parent case, e.g. the children of a mother or the members of a household.",
+      "code": "// indices.<name> is the name of the link, normally parent.\nhttp.get('case/v2/', { 'indices.parent': 'case-0001' }); // e.g. $.data.motherCaseId"
+    },
+    "Get Web Users": {
+      "description": "Lists the web users of the project space with their role and locations, e.g. for an access review.",
+      "code": "// List web users, with the permissions of each one's role.\nlist('web-user', { apiVersion: 'v1' });"
+    },
+    "Get Lookup Tables": {
+      "description": "Lists the lookup tables and their columns, e.g. to find the id of one.",
+      "code": "// List lookup table definitions.\nhttp.get('lookup_table/v1/', { limit: 100, paginate: true });\nfn(state => {\n  state.facilityTable = state.data.find(t => t.tag === 'facilities')?.id;\n  return state;\n});"
+    },
+    "Get Reports": {
+      "description": "Lists the configurable reports with their columns and filters, e.g. to find a report id.",
+      "code": "// List reports.\nhttp.get('simplereportconfiguration/v1/');"
+    },
+    "Get Failed Messages": {
+      "description": "Lists the SMS and email messages that failed since a date, e.g. to alert a supervisor.",
+      "code": "// Leave paginate out: the adaptor (4.4.0) never stops paging this list.\nhttp.get('messaging-event/v1/', {\n  status: 'error',\n  'date.gte': '2026-10-01', // e.g. $.data.since\n  limit: 1000,\n});\n// state.data[].messages[] has the phone number and error_message."
+    },
+    "Get Device Sign-ins": {
+      "description": "Reads sign-ins from the logs phones send, e.g. to spot devices that have gone quiet.",
+      "code": "// Leave paginate out: CommCare always offers a next page here, so it never ends.\nhttp.get('device-log/v1/', { type: 'login', date__gte: '2026-10-01', limit: 1000 });"
+    },
+    "Get Web User Activity": {
+      "description": "Shows when each web user was first and last active each day, e.g. for an audit.",
+      "code": "// Needs the ACTION_TIMES_API feature flag on the project.\nhttp.get('action_times/v1/', {\n  'local_date.gte': '2026-10-01',\n  local_timezone: 'Africa/Freetown',\n});\n// state.data: [{ user, local_date, UTC_start_time, UTC_end_time }]"
+    },
+    "Get Project Usage": {
+      "description": "Reads the project space's plan, usage figures and settings.",
+      "code": "// A list with one entry: this project space.\nhttp.get('project_space_metadata/v1/');"
+    },
+    "Get Case Export Feed": {
+      "description": "Reads the rows of a saved case export through its OData feed, with the columns someone chose in CommCare.",
+      "code": "// The id is the export's, from its OData feed link in CommCare.\nhttp.get('odata/cases/v1/export-patients/feed', { limit: 2000 });\n// state.data: one row per case. When the page is full, ask again with offset: 2000."
+    },
+    "Get Mobile Workers Across Projects": {
+      "description": "Lists mobile workers in every project space of an enterprise account, with their last sync.",
+      "code": "// Enterprise Console report. The first call answers 429 while CommCare builds the\n// report: run the step again after a minute.\nhttp.get('/a/test-project/enterprise/api/v1/mobileuser/', { limit: 2000 });"
+    },
+    "Check Case Import": {
+      "description": "Reads the outcome of a case import: rows matched, cases created and errors.",
+      "code": "// Poll the status_url that submitXls() left in state.data.\n// state: 1 running, 2 finished, 3 failed.\n// http.request, not http.get: http.get (4.4.0) would keep only the first list in the answer.\nhttp.request(\n  'GET',\n  '/a/test-project/importer/history/uploads/8c1d2f60-4f1e-4c55-9a55-0d6f7e1b2a90/status'\n); // e.g. state => new URL(state.data.status_url).pathname"
     }
   }
 }
